@@ -1,29 +1,31 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+from pyspark.sql import DataFrame
+from pyspark.sql.functions import (
+    col,
+    input_file_name,
+    lit,
+    regexp_replace,
+    split_part,
+    when,
+)
 
-from pyspark.sql import DataFrame, SparkSession
-from pyspark.sql.functions import element_at, input_file_name, split
+from tiozin import Dataset, Datasets
+from tiozin.api import conventions
+from tiozin.exceptions import RequiredArgumentError, TiozinInputError
+from tiozin.utils import as_list, human_join, trim_lower
 
-from tiozin.api import Input
-from tiozin.exceptions import RequiredArgumentError
-
+from .. import SparkInput
 from ..typehints import SparkFileFormat
 
-if TYPE_CHECKING:
-    from tiozin.api import StepContext
 
-INPUT_FILE_PATH_COLUMN = "input_file_path"
-INPUT_FILE_NAME_COLUMN = "input_file_name"
-
-
-class SparkFileInput(Input[DataFrame]):
+class SparkFileInput(SparkInput):
     """
     Reads files into a Spark DataFrame using Spark.
 
-    This input reads data from disk or external storage in any format supported
-    by Spark, such as Parquet, CSV, JSON, etc. Read behavior and options follow
-    standard Spark semantics.
+    This input reads data from disk or external storage in any format supported by Spark, such as
+    Parquet, CSV, JSON, ORC, Avro, text, XML, and binaryFile. Read behavior and options follow
+    standard Spark semantics. When streaming is enabled, exactly one directory path is required.
 
     For advanced and format-specific options, refer to Spark documentation at:
 
@@ -31,14 +33,18 @@ class SparkFileInput(Input[DataFrame]):
 
     Attributes:
         path:
-            Path to the file or directory to read from.
+            Path (or list of paths) to the file or directory to read from.
 
         format:
-            File format used for reading the data.
+            File format used for reading the data. Defaults to ``"parquet"``.
 
-        include_input_file:
-            Whether to include input file metadata columns in the DataFrame.
-            When enabled, adds ``input_file_path`` and ``input_file_name``.
+        explode_filepath:
+            When enabled, expands the input file path into multiple semantic columns:
+            ``filesize``, ``dirpath``, ``dirname``, ``filepath``, ``filename``, ``filestem``,
+            and ``filetype``. While ``filesize`` is not derived directly from the file path, it
+            is considered part of the minimal file structural context provided by this option.
+            This option is intentionally scoped to file-level structure and does not include
+            format-specific metadata (e.g. Parquet metadata).
 
         **options:
             Additional Spark reader options passed directly to Spark.
@@ -49,7 +55,7 @@ class SparkFileInput(Input[DataFrame]):
         SparkFileInput(
             path="/data/events",
             format="json",
-            include_input_file=True,
+            explode_filepath=True,
             inferSchema=True,
         )
         ```
@@ -59,48 +65,89 @@ class SparkFileInput(Input[DataFrame]):
           - type: SparkFileInput
             path: /data/events
             format: json
-            include_input_file: true
+            explode_filepath: true
             inferSchema: true
         ```
     """
 
     def __init__(
         self,
-        path: str,
+        path: str | list[str] = None,
         format: SparkFileFormat = None,
-        include_input_file: bool = False,
+        explode_filepath: bool = False,
         **options,
     ) -> None:
         super().__init__(**options)
         RequiredArgumentError.raise_if_missing(
             path=path,
         )
-        self.path = path
-        self.format = format or "parquet"
-        self.include_input_file = include_input_file
+        self.path = as_list(path)
+        self.format = trim_lower(format or "parquet")
+        self.explode_filepath = explode_filepath
 
-    def read(self, context: StepContext) -> DataFrame:
-        runner = context.job.runner
-        spark: SparkSession = runner.session
-        reader = spark.readStream if runner.streaming else spark.read
-
-        self.info(f"Reading {self.format} from {self.path}")
-
-        df = (
-            reader.format(self.format)
-            .options(**self.options)
-            .load(
-                self.path,
-            )
+    def external_datasets(self) -> Datasets:
+        return Datasets(
+            inputs=[Dataset.from_uri(p) for p in self.path],
+            outputs=[],
         )
 
-        if self.include_input_file:
-            df = df.withColumn(
-                INPUT_FILE_PATH_COLUMN,
-                input_file_name(),
-            ).withColumn(
-                INPUT_FILE_NAME_COLUMN,
-                element_at(split(INPUT_FILE_PATH_COLUMN, "/"), -1),
+    def read(self) -> DataFrame:
+        self.info(f"Reading {self.format} from {human_join(self.path)}")
+
+        reader = self.spark.read
+        paths = self.path
+        is_streaming = self.context.runner.streaming
+
+        if is_streaming:
+            TiozinInputError.raise_if(
+                len(self.path) != 1,
+                "Spark streaming file sources require exactly one directory path "
+                f"when streaming is enabled. Received: {human_join(self.path)}",
+            )
+            paths = paths[0]
+            reader = self.spark.readStream
+
+        reader = reader.format(self.format).options(**self.options)
+        df = reader.load(paths)
+
+        if self.explode_filepath:
+            filepath = input_file_name()
+            filename = split_part(filepath, lit("/"), lit(-1))
+            df = (
+                df.withColumn(
+                    conventions.FILESIZE_COLUMN,
+                    col("_metadata.file_size"),
+                )
+                .withColumn(
+                    conventions.DIRPATH_COLUMN,
+                    regexp_replace(filepath, "/[^/]+$", ""),
+                )
+                .withColumn(
+                    conventions.DIRNAME_COLUMN,
+                    split_part(filepath, lit("/"), lit(-2)),
+                )
+                .withColumn(
+                    conventions.FILEPATH_COLUMN,
+                    filepath,
+                )
+                .withColumn(
+                    conventions.FILENAME_COLUMN,
+                    filename,
+                )
+                .withColumn(
+                    conventions.FILESTEM_COLUMN,
+                    when(
+                        filename.contains("."),
+                        split_part(filename, lit("."), lit(-2)),
+                    ).otherwise(filename),
+                )
+                .withColumn(
+                    conventions.FILETYPE_COLUMN,
+                    when(
+                        filename.contains("."),
+                        split_part(filename, lit("."), lit(-1)),
+                    ).otherwise(lit("")),
+                )
             )
 
         return df

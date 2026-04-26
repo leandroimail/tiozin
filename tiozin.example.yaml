@@ -1,0 +1,58 @@
+registries:
+
+  job:
+    kind: FileJobRegistry
+    description: File-based job registry for local development
+    location: examples/jobs
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false
+
+  secret:
+    kind: EnvSecretRegistry
+    description: Secret registry for credentials and sensitive configuration
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false
+
+  schema:
+    kind: FileSchemaRegistry
+    description: File-based schema registry for local development
+    location: examples/schemas
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false
+    subject_template: "{{org}}.{{region}}.{{domain}}.{{subdomain}}.{{layer}}.{{product}}.{{model}}"
+    default_version: latest
+
+  lineage:
+    kind: NoOpLineageRegistry
+    name: LineageRegistry
+    description: Lineage registry for tracking data pipeline provenance
+    location: http://localhost:5000
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false
+    emit_level: job
+
+  transaction:
+    kind: NoOpTransactionRegistry
+    description: Transaction registry for job execution control
+    location: "postgresql://postgres:{{ENV.PGPASSWORD|default('postgres')}}@localhost:5432/postgres"
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false
+
+  metric:
+    kind: NoOpMetricRegistry
+    description: Metric registry for job observability and monitoring
+    location: http://localhost:9091
+    timeout: 5
+    readonly: false
+    cache: false
+    failfast: false

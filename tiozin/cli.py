@@ -3,16 +3,20 @@ from rich.console import Console
 
 from . import config
 from .app import TiozinApp
+from .exceptions import TiozinUsageError
+from .utils import human_join
 
 REQUIRED = ...
 OPTIONAL = None
 TITLE = f"{config.app_title} v{config.app_version}"
 
-cli = typer.Typer(help=TITLE, no_args_is_help=True)
-app = TiozinApp()
+cli = typer.Typer(
+    no_args_is_help=True,
+    pretty_exceptions_show_locals=config.log_show_locals,
+)
 console = Console()
 
-ASCII_TIO = rf"""
+TIO_BANNER = rf"""
  _____ ___ ___ ________ _   _
 |_   _|_ _/ _ \__  /_ _| \ | |     _====_
   | |  | | | | |/ / | ||  \| |    @(■ᴗ■⌐)@  Transform Inputs into Outputs,
@@ -21,22 +25,65 @@ ASCII_TIO = rf"""
 
   {TITLE} - Your friendly ETL framework 🤓
 """
+console.print(TIO_BANNER)
 
 
 @cli.command()
 def run(
-    name: str = typer.Argument(REQUIRED, help="Name of the job to create."),
+    jobs: list[str] = typer.Argument(REQUIRED, help="Identifiers of the jobs to run."),
+    settings_path: str = typer.Option(None, "--settings-path", help="Path to the settings file."),
 ) -> None:
-    """Submit and run a job."""
-    console.print(ASCII_TIO)
-    console.print(f"[green]▶ Starting job:[/green] [bold cyan]{name}[/bold cyan]\n")
-    app.run(name)
+    """
+    Submit and run one or more jobs.
+
+    TiozinApp must be responsible for logging and displaying the stacktrace.
+    To avoid log duplication, this command only handles exit codes:
+
+    - Exit code 2: TiozinError (expected errors like validation, bad state, etc)
+    - Exit code 1: TiozinUnexpectedError or Exception (bugs, provider errors, etc)
+    """
+    console.print(f"[green]▶ Starting jobs:[/green] [bold cyan]{human_join(jobs)}[/bold cyan]\n")
+
+    try:
+        app = TiozinApp(settings_path)
+        app.run(*jobs)
+    except TiozinUsageError:
+        raise typer.Exit(code=2) from None
+    except Exception:
+        raise typer.Exit(code=1) from None
+
+
+@cli.command()
+def validate(
+    jobs: list[str] = typer.Argument(REQUIRED, help="Identifiers of the jobs to validate."),
+    settings_path: str = typer.Option(None, "--settings-path", help="Path to the settings file."),
+) -> None:
+    """
+    Validate one or more job without running them.
+
+    Accepts one or more job identifiers resolvable via the job registry.
+    Useful for CI/CD pipelines to catch manifest errors before execution.
+
+    Exit codes:
+
+    - Exit code 2: TiozinError (invalid manifest, missing fields, unknown identifier, etc)
+    - Exit code 1: Unexpected error
+    """
+    console.print(f"[green]▶ Validating jobs:[/green] [bold cyan]{human_join(jobs)}[/bold cyan]\n")
+
+    try:
+        app = TiozinApp(settings_path)
+        app.validate(*jobs)
+    except TiozinUsageError:
+        raise typer.Exit(code=2) from None
+    except Exception:
+        raise typer.Exit(code=1) from None
 
 
 @cli.command()
 def version() -> None:
     """Show Tiozin version."""
-    console.print(ASCII_TIO)
+    pass
 
 
 def main() -> None:

@@ -5,25 +5,7 @@ from pyspark.testing import assertDataFrameEqual
 
 from tiozin.family.tio_spark.outputs.file_output import SparkFileOutput
 
-# ============================================================================
-# Helpers
-# ============================================================================
-
-
-class DummyRunner:
-    def __init__(self, spark: SparkSession, streaming: bool = False):
-        self.session = spark
-        self.streaming = streaming
-
-
-class DummyJob:
-    def __init__(self, runner):
-        self.runner = runner
-
-
-class DummyContext:
-    def __init__(self, runner):
-        self.job = DummyJob(runner)
+BASE_PATH = "./tests/mocks/data"
 
 
 # ============================================================================
@@ -31,10 +13,10 @@ class DummyContext:
 # ============================================================================
 
 
-def test_output_should_write_files(spark_session: SparkSession, tmp_path: Path):
+def test_output_should_write_files(spark: SparkSession, tmp_path: Path):
     """Writes a DataFrame to disk using Parquet format."""
     # Arrange
-    input_data = spark_session.createDataFrame(
+    input_data = spark.createDataFrame(
         [
             ("hello", 1),
             ("world", 2),
@@ -42,7 +24,6 @@ def test_output_should_write_files(spark_session: SparkSession, tmp_path: Path):
         schema="word STRING, count INT",
     )
     output_path = tmp_path / "parquet"
-    context = DummyContext(DummyRunner(spark_session))
 
     # Act
     SparkFileOutput(
@@ -50,27 +31,24 @@ def test_output_should_write_files(spark_session: SparkSession, tmp_path: Path):
         path=str(output_path),
         format="parquet",
         mode="overwrite",
-    ).write(context, input_data).save()
+    ).write(input_data).save()
 
     # Assert
-    actual = spark_session.read.parquet(str(output_path))
-    expected = spark_session.createDataFrame(
+    actual = spark.read.parquet(str(output_path))
+    expected = spark.createDataFrame(
         [
             ("hello", 1),
             ("world", 2),
         ],
         schema="word STRING, count INT",
     )
-    assertDataFrameEqual(actual, expected, checkRowOrder=True)
+    assertDataFrameEqual(actual, expected, checkRowOrder=False)
 
 
-def test_output_should_write_another_format_of_files(
-    spark_session: SparkSession,
-    tmp_path: Path,
-):
+def test_output_should_write_another_format_of_files(spark: SparkSession, tmp_path: Path):
     """Writes a DataFrame to disk using JSON format."""
     # Arrange
-    input_data = spark_session.createDataFrame(
+    input_data = spark.createDataFrame(
         [
             ("hello",),
             ("spark",),
@@ -78,7 +56,6 @@ def test_output_should_write_another_format_of_files(
         schema="value STRING",
     )
     output_path = tmp_path / "json"
-    context = DummyContext(DummyRunner(spark_session))
 
     # Act
     SparkFileOutput(
@@ -86,24 +63,24 @@ def test_output_should_write_another_format_of_files(
         path=str(output_path),
         format="json",
         mode="overwrite",
-    ).write(context, input_data).save()
+    ).write(input_data).save()
 
     # Assert
-    actual = spark_session.read.json(str(output_path))
-    expected = spark_session.createDataFrame(
+    actual = spark.read.json(str(output_path))
+    expected = spark.createDataFrame(
         [
             ("hello",),
             ("spark",),
         ],
         schema="value STRING",
     )
-    assertDataFrameEqual(actual, expected, checkRowOrder=True)
+    assertDataFrameEqual(actual, expected, checkRowOrder=False)
 
 
-def test_output_should_write_partitioned_data(spark_session: SparkSession, tmp_path: Path):
+def test_output_should_write_partitioned_data(spark: SparkSession, tmp_path: Path):
     """Writes partitioned data when partition_by is provided."""
     # Arrange
-    input_data = spark_session.createDataFrame(
+    input_data = spark.createDataFrame(
         [
             ("2024-01-01", "hello"),
             ("2024-01-02", "world"),
@@ -111,7 +88,6 @@ def test_output_should_write_partitioned_data(spark_session: SparkSession, tmp_p
         schema="date STRING, value STRING",
     )
     output_path = tmp_path / "partitioned"
-    context = DummyContext(DummyRunner(spark_session))
 
     # Act
     SparkFileOutput(
@@ -120,11 +96,11 @@ def test_output_should_write_partitioned_data(spark_session: SparkSession, tmp_p
         format="parquet",
         mode="overwrite",
         partition_by=["date"],
-    ).write(context, input_data).save()
+    ).write(input_data).save()
 
     # Assert
-    actual = spark_session.read.parquet(str(output_path))
-    expected = spark_session.createDataFrame(
+    actual = spark.read.parquet(str(output_path))
+    expected = spark.createDataFrame(
         [
             ("hello", "2024-01-01"),
             ("world", "2024-01-02"),
@@ -137,13 +113,10 @@ def test_output_should_write_partitioned_data(spark_session: SparkSession, tmp_p
     assertDataFrameEqual(actual, expected, checkRowOrder=False)
 
 
-def test_output_should_apply_writer_options(
-    spark_session: SparkSession,
-    tmp_path: Path,
-):
+def test_output_should_apply_writer_options(spark: SparkSession, tmp_path: Path):
     """Applies Spark writer options when writing files."""
     # Arrange
-    input_data = spark_session.createDataFrame(
+    input_data = spark.createDataFrame(
         [
             ("hello",),
             ("world",),
@@ -151,7 +124,6 @@ def test_output_should_apply_writer_options(
         schema="value STRING",
     )
     output_path = tmp_path / "compressed"
-    context = DummyContext(DummyRunner(spark_session))
 
     # Act
     SparkFileOutput(
@@ -160,15 +132,15 @@ def test_output_should_apply_writer_options(
         format="json",
         mode="overwrite",
         compression="gzip",
-    ).write(context, input_data).save()
+    ).write(input_data).save()
 
     # Assert
-    actual = spark_session.read.json(str(output_path))
-    expected = spark_session.createDataFrame(
+    actual = spark.read.json(str(output_path))
+    expected = spark.createDataFrame(
         [
             ("hello",),
             ("world",),
         ],
         schema="value STRING",
     )
-    assertDataFrameEqual(actual, expected, checkRowOrder=True)
+    assertDataFrameEqual(actual, expected, checkRowOrder=False)

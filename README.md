@@ -1,7 +1,10 @@
 # Tiozin
 
 <p align="center">
-  <img src="docs/tiozin.png" alt="Tiozin - Your friendly ETL framework">
+  <img
+    src="https://raw.githubusercontent.com/fdmorison/tiozin/main/docs/img/tiozin.png"
+    alt="Tiozin - Your friendly ETL framework"
+  />
 </p>
 
 ---
@@ -12,85 +15,124 @@ Tiozin brings it back to basics: **Transform. Input. Output.** Nothing more, not
 
 A lightweight Python framework that makes data jobs declarative, testable, and actually enjoyable to write.
 
-## Quick Start
+## Philosophy
+
+Your uncle's advice: keep it simple, readable, and testable.
+
+Tiozin is built around a small set of principles that are not features but constraints that shape the design.
+
+- **Declarative**: Define what, not how
+- **Pluggable**: Swap runners, registries, and plugins when needed
+- **Metadata-native**: Execution and metadata walk together
+- **Observable**: Logs that actually help
+- **Testable**: Mock anything, validate everything
+
+## One-Minute Example
 
 ```bash
 pip install tiozin
 ```
 
-**Option 1: Define a job in YAML**
+**Define a declarative job**
 
 ```yaml
-kind: Job
-name: kinglear_word_count_job
+kind: LinearJob
+name: example_job
+owner: tiozin@tiozin.com
+maintainer: tiozin
+cost_center: tio_scrooge
 
 org: tiozin
 region: latam
-domain: literature
-product: shakespeare
-model: kinglear
+domain: marketing
+subdomain: campaigns
 layer: refined
+product: users
+model: customers
 
 runner:
-  kind: SparkRunner
+  kind: NoOpRunner
+  name: postgres
+  log_level: "{{ ENV.LOG_LEVEL }}"
+  db_url: postgres://user:{{ SECRET.FAKE_PASSWORD }}@host:5432/dbname
 
 inputs:
-  - kind: SparkFileInput
-    name: load_poems
-    path: s3://{{org}}-{{domain}}-raw/{{product}}/{{model}}/date={{ DAY[-1] }}
+  - kind: NoOpInput
+    name: load_it
+    layer: raw
+    path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/date={{ DAY[-1] }}
 
 transforms:
-  - kind: SparkWordCountTransform
-    name: word_count
+  - kind: NoOpTransform
+    name: process_it
+    strategy: sha256
 
 outputs:
-  - kind: SparkFileOutput
-    name: save_word_counts
-    path: s3://{{org}}-{{domain}}-{{layer}}/{{product}}/{{model}}/date={{ today }}
+  - kind: NoOpOutput
+    name: save_it
+    path: .output/lake-{{domain}}-{{layer}}/{{product}}/{{model}}/{{ today }}
 ```
 
 Run it:
 
 ```bash
-tiozin run examples/jobs/shakespeare/kinglear_word_count_job.yaml
+$ tiozin run examples/jobs/dummy.yaml
 ```
 
-**Option 2: Use Python directly**
+**Using Python directly**
 
 ```python
 from tiozin import TiozinApp
 
 app = TiozinApp()
-app.run("examples/jobs/shakespeare/kinglear_word_count_job.yaml")
+app.run("examples/jobs/dummy.yaml")
 ```
-
 Done. No ceremony, no boilerplate.
+
+## Who is Tiozin for?
+Tiozin is human-readable and machine-generatable:
+
+- Data engineers who want reusable pipeline components
+- Teams that value declarative jobs
+- Projects that require testable ETL logic
+- Pipelines where metadata is connected to the execution model
+- Teams leveraging AI agents 🤖 to author and maintain data jobs
 
 ## Documentation
 
-- [Installation](docs/installation.md)
-- [Jobs](docs/pipeline.md)
-- [Runners](docs/runners.md)
-- [Transforms, Inputs & Outputs](docs/transforms.md)
-- [Registries](docs/registries.md)
-- [Plugins](docs/plugins.md)
-- [Testing](docs/testing.md)
+### Writing Declarative Jobs
+- [Quick Start](https://github.com/fdmorison/tiozin/blob/main/docs/quick-start.md)
+- [Working with Jobs](https://github.com/fdmorison/tiozin/blob/main/docs/working-with-jobs.md)
+- [Examples](https://github.com/fdmorison/tiozin/blob/main/docs/examples.md)
 
-## Philosophy
+### Concepts
+- [Family Model: Tios and Tiozins](https://github.com/fdmorison/tiozin/blob/main/docs/concepts/family.md)
+- [Jobs](https://github.com/fdmorison/tiozin/blob/main/docs/concepts/jobs.md)
+- [Runners](https://github.com/fdmorison/tiozin/blob/main/docs/concepts/runners.md)
+- [Inputs, Transforms & Outputs](https://github.com/fdmorison/tiozin/blob/main/docs/concepts/steps.md)
+- [Registries](https://github.com/fdmorison/tiozin/blob/main/docs/concepts/registries.md)
 
-Your uncle's advice: Keep it simple, readable, and testable.
+### Extending Tiozin
+- [Creating a Provider Family](https://github.com/fdmorison/tiozin/blob/main/docs/extending/families.md)
+- [Creating Pluggable Tiozins](https://github.com/fdmorison/tiozin/blob/main/docs/extending/tiozins.md)
+- [Tio Proxy: Adding Cross Cutting Family Features](https://github.com/fdmorison/tiozin/blob/main/docs/extending/proxies.md)
+- [Tio Kernel - The Core Family](https://github.com/fdmorison/tiozin/blob/main/docs/tio_kernel/index.md)
+- [Tio Spark - Spark Family Example](https://github.com/fdmorison/tiozin/blob/main/docs/tio_spark/index.md)
+- [Tio Duckdb - DuckDB Family Example](https://github.com/fdmorison/tiozin/blob/main/docs/tio_duckdb/index.md)
 
-- **Declarative** – Define what, not how
-- **Pluggable** – Swap runners, registries, plugins as needed
-- **Metadata** – Built-in metadata integration
-- **Observable** – Logs that help
-- **Testable** – Mock anything, validate everything
+### How-to Guides
+- [How to Configure OpenLineage](https://github.com/fdmorison/tiozin/blob/main/docs/how-to/openlineage.md)
+- [How to Use Schemas in Jobs](https://github.com/fdmorison/tiozin/blob/main/docs/how-to/schemas.md)
+- [How to Use Secrets in Jobs](https://github.com/fdmorison/tiozin/blob/main/docs/how-to/secrets.md)
 
-No magic. No surprises. Just clean data pipelines.
+### Reference
+- [Settings Reference: tiozin.yaml](https://github.com/fdmorison/tiozin/blob/main/docs/settings.md)
+- [Templates Reference](https://github.com/fdmorison/tiozin/blob/main/docs/templates.md)
+- [API Reference](https://github.com/fdmorison/tiozin/blob/main/docs/api.md)
 
 ## Contributing
 
-Contributions are welcome! See [CONTRIBUTING.md](docs/contributing.md) for guidelines.
+Contributions are welcome! See [CONTRIBUTING.md](https://github.com/fdmorison/tiozin/blob/main/docs/CONTRIBUTING.md) for guidelines.
 
 ## License
 

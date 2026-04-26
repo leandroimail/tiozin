@@ -1,8 +1,9 @@
 from pyspark.sql import DataFrame
 from pyspark.sql.functions import explode, lower, split
 
-from tiozin import StepContext, Transform
-from tiozin.utils.helpers import as_list
+from tiozin.utils import as_list, trim
+
+from .. import SparkTransform
 
 DEFAULT_SOURCE_COLUMN = "value"
 TOKEN_DELIMITER_RULE = r"[^0-9\p{L}']+"  # use \p{L} for Unicode characters
@@ -11,7 +12,7 @@ WORD_FIELD = "word"
 COUNT_FIELD = "count"
 
 
-class SparkWordCountTransform(Transform):
+class SparkWordCountTransform(SparkTransform):
     """
     Counts word occurrences in a Spark DataFrame column.
 
@@ -70,11 +71,11 @@ class SparkWordCountTransform(Transform):
         **options,
     ) -> None:
         super().__init__(**options)
-        self.content_field = content_field or DEFAULT_SOURCE_COLUMN
+        self.content_field = trim(content_field or DEFAULT_SOURCE_COLUMN)
         self.lowercase = lowercase
         self.count_by = as_list(count_by, [])
 
-    def transform(self, context: StepContext, data: DataFrame) -> DataFrame:
+    def transform(self, data: DataFrame) -> DataFrame:
         tokenize = split(
             lower(self.content_field) if self.lowercase else self.content_field,
             TOKEN_DELIMITER_RULE,

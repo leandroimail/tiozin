@@ -1,16 +1,37 @@
 ## 📌 Description
-Concise explanation of why this PR is necessary.
+<!--
+Summarize the behavior from the user's perspective.
+- 1 sentence (required)
+- + optional short follow-up (max 2–3 lines)
+- No implementation details
+-->
 
 ## 📌 What
-Human-friendly explanation of what was done in this PR.
+<!--
+Detail the behavior changes introduced.
+- One bullet per meaningful change
+- Add precision (scope, conditions, constraints)
+- Do not repeat the Description
+- Include only changes (no unaffected behavior)
+- No implementation details
+-->
 
 ## 📎 Notes
-Any important context, rollout instructions, risks, or follow-ups reviewers should be aware of.
+<!--
+Required:
+- Runtime behavior change: Yes/No
+- Breaking change: Yes/No
+
+Optional:
+- scope limitations (where the change applies)
+- unaffected behavior (what remains unchanged)
+- clarifications that are not changes
+-->
 
 ## 🔗 References
-Links to related tickets, RFCs, Slack threads, documentation, or other PRs.
+<!-- Links or: None -->
 
 ## ✅ Checklist
-- [ ] Code follows project standards  
-- [ ] Tests added/updated  
+- [ ] Code follows project standards
+- [ ] Tests added/updated
 - [ ] Docstrings or other documentation added

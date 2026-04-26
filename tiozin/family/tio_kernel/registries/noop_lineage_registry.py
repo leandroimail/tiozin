@@ -1,6 +1,4 @@
-from typing import Any
-
-from tiozin.api import LineageRegistry
+from tiozin.api import LineageEvent, LineageRegistry
 
 
 class NoOpLineageRegistry(LineageRegistry):
@@ -11,11 +9,8 @@ class NoOpLineageRegistry(LineageRegistry):
     Useful for testing or when lineage tracking is disabled.
     """
 
-    def __init__(self, **kwargs) -> None:
-        super().__init__(**kwargs)
+    def __init__(self, location: str = None, **options) -> None:
+        super().__init__(location=location or self.tiozin_uri, **options)
 
-    def get(self, identifier: str, version: str = "latest") -> Any:
-        return None
-
-    def register(self, identifier: str, value: Any) -> None:
+    def emit(self, event: LineageEvent) -> None:
         return None

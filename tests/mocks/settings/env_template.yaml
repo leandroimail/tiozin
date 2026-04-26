@@ -1,0 +1,5 @@
+registries:
+
+  job:
+    kind: FileJobRegistry
+    location: "{{ ENV.TEST_VALUE }}"

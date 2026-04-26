@@ -1,5 +1,3 @@
-from typing import Any
-
 from tiozin.api import TransactionRegistry
 
 
@@ -11,11 +9,5 @@ class NoOpTransactionRegistry(TransactionRegistry):
     Useful for testing or when transaction tracking is disabled.
     """
 
-    def __init__(self, **kwargs) -> None:
-        super().__init__(**kwargs)
-
-    def get(self, identifier: str, version: str | None = None) -> Any:
-        return None
-
-    def register(self, identifier: str, value: Any) -> None:
-        return None
+    def __init__(self, location: str = None, **options) -> None:
+        super().__init__(location=location or self.tiozin_uri, **options)

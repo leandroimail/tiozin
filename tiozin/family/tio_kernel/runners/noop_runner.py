@@ -1,9 +1,9 @@
 from typing import Any
 
-from tiozin.api import Context, JobContext, Runner
+from tiozin.api import Runner
 
 
-class NoOpRunner(Runner[Any]):
+class NoOpRunner(Runner[Any, None, list]):
     """
     No-op Tiozin Runner.
 
@@ -11,22 +11,30 @@ class NoOpRunner(Runner[Any]):
     Useful for testing or when metric tracking is disabled.
     """
 
-    def __init__(self, verbose: bool = False, **options) -> None:
+    def __init__(self, verbose: bool = True, force_error: bool = False, **options) -> None:
         super().__init__(**options)
         self.verbose = verbose
+        self.force_error = force_error
 
-    def setup(self, context: JobContext) -> None:
-        if self.verbose:
-            self.info("Setup skipped.")
+    @property
+    def session(self) -> None:
+        return None
 
-    def run(self, context: Context, execution_plan: Any) -> Any:
+    def setup(self) -> None:
         if self.verbose:
-            args = self.to_dict(exclude={"description", "name"})
+            self.info("Tiozin is preparing runner")
+
+    def run(self, execution_plan: Any) -> Any:
+        if self.verbose:
+            args = self.to_dict()
             args.update(args.pop("options"))
-            self.info("The run was skipped.")
-            self.info("Properties:", **args)
+            self.info("Tiozin is executing runner plan", **args)
+
+        if self.force_error:
+            raise RuntimeError("Forced error for testing purposes")
+
         return []
 
-    def teardown(self, context: JobContext) -> None:
+    def teardown(self) -> None:
         if self.verbose:
-            self.info("Teardown skipped.")
+            self.info("Tiozin is finishing runner lifecycle")

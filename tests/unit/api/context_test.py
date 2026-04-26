@@ -1,367 +1,476 @@
+from dataclasses import fields
+from pathlib import Path
+from unittest.mock import ANY
+
 import pendulum
 import pytest
+from freezegun import freeze_time
 
-from tiozin.api.processors.context import Context
+from tests.stubs import InputStub, JobStub
+from tiozin import Context
+from tiozin.compose import TemplateDate
+
+FAKE_UUID = "01968e6a-0000-7000-8000-000000000001"
+FROZEN_TIME = "2026-06-15T12:00:00+00:00"
+FROZEN_TIME_OBJ = pendulum.parse(FROZEN_TIME)
 
 
-# ============================================================================
-# Testing Context - Identity Fields
-# ============================================================================
-def test_context_should_require_identity_fields():
+# =============================================================================
+# Testing Factories
+# =============================================================================
+
+
+@freeze_time(FROZEN_TIME)
+def test_for_job_should_create_job_context(
+    job_stub: JobStub, fake_domain: dict, fake_governance: dict
+):
+    # Job
+    job = job_stub
+
     # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={"key": "value"},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
+    with Context.for_job(job_stub) as context:
+        # Assert
+        actual = {
+            f.name: getattr(context, f.name) for f in fields(context) if not f.name.startswith("_")
+        }
+        expected = {
+            # Root reference
+            "job": context,
+            # Identity
+            "name": job.name,
+            "slug": job.slug,
+            "kind": job.kind,
+            "tiozin_role": job.tiozin_role,
+            # Domain / Governance
+            **fake_domain,
+            "namespace": "acme.latam.ecommerce.checkout",
+            **fake_governance,
+            # Tiozin arguments
+            "options": job.options,
+            # Runtime Identity
+            "run_id": ANY,
+            "run_attempt": 1,
+            "nominal_time": FROZEN_TIME_OBJ,
+            # Runtime Lifecycle
+            "runner": job.runner,
+            "setup_at": None,
+            "executed_at": None,
+            "teardown_at": None,
+            "finished_at": None,
+            # Metadata
+            "registries": ANY,
+            "output_schema": None,
+            # Infra
+            "catalog": ANY,
+            "temp_workdir": Path(f"/tmp/tiozin/{job.slug}/{context.run_id}"),
+            "template_vars": ANY,
+            "shared": {},
+        }
+        assert actual == expected
+
+
+@freeze_time(FROZEN_TIME)
+def test_for_step_should_create_step_context(input_stub: InputStub, fake_domain: dict):
+    # Arrange
+    step = input_stub
+
+    # Act
+    context = Context.for_step(input_stub)
+
+    # Assert
+    actual = {
+        f.name: getattr(context, f.name) for f in fields(context) if not f.name.startswith("_")
+    }
+    expected = {
+        # Root reference
+        "job": None,
+        # Identity
+        "name": step.name,
+        "slug": step.slug,
+        "kind": step.kind,
+        "tiozin_role": step.tiozin_role,
+        # Domain / Governance
+        **fake_domain,
+        "namespace": None,
+        # Governance inheritance
+        "maintainer": None,
+        "cost_center": None,
+        "owner": None,
+        "labels": {},
+        # Tiozin arguments
+        "options": step.options,
+        # Runtime Identity
+        "run_id": ANY,
+        "run_attempt": 1,
+        "nominal_time": FROZEN_TIME_OBJ,
+        # Runtime Lifecycle
+        "runner": None,
+        "setup_at": None,
+        "executed_at": None,
+        "teardown_at": None,
+        "finished_at": None,
+        # Metadata
+        "registries": ANY,
+        "output_schema": None,
+        # Infra
+        "catalog": ANY,
+        "temp_workdir": Path(f"/tmp/tiozin/{step.slug}/{context.run_id}"),
+        "template_vars": ANY,
+        "shared": {},
+    }
+    assert actual == expected
+
+
+def test_for_child_step_should_create_step_context_with_job_information(
+    job_context: Context, input_stub: InputStub
+):
+    # Arrange
+    step = input_stub
+
+    # Act
+    context = job_context.for_child_step(input_stub)
+
+    # Assert
+    actual = {
+        f.name: getattr(context, f.name) for f in fields(context) if not f.name.startswith("_")
+    }
+    expected = {
+        # Root reference
+        "job": job_context,
+        # Identity
+        "name": step.name,
+        "slug": step.slug,
+        "kind": step.kind,
+        "tiozin_role": step.tiozin_role,
+        # Domain / Governance
+        "org": job_context.org,
+        "region": job_context.region,
+        "domain": job_context.domain,
+        "subdomain": job_context.subdomain,
+        "layer": job_context.layer,
+        "product": job_context.product,
+        "model": job_context.model,
+        "namespace": job_context.namespace,
+        # Governance inheritance
+        "maintainer": job_context.maintainer,
+        "cost_center": job_context.cost_center,
+        "owner": job_context.owner,
+        "labels": job_context.labels,
+        # Tiozin arguments
+        "options": step.options,
+        # Runtime Identity
+        "run_id": ANY,
+        "run_attempt": 1,
+        "nominal_time": job_context.nominal_time,
+        # Runtime Lifecycle
+        "runner": job_context.runner,
+        "setup_at": None,
+        "executed_at": None,
+        "teardown_at": None,
+        "finished_at": None,
+        # Metadata
+        "registries": job_context.registries,
+        "output_schema": None,
+        # Infra
+        "catalog": job_context.catalog,
+        "temp_workdir": Path(f"/tmp/tiozin/{job_context.slug}/{job_context.run_id}/{step.slug}"),
+        "template_vars": ANY,
+        "shared": job_context.shared,
+    }
+    assert actual == expected
+
+
+# =============================================================================
+# Testing Context.qualified_slug
+# =============================================================================
+
+
+def test_qualified_slug_should_return_slug_when_context_is_root(job_context: Context):
+    # Assert
+    actual = job_context.qualified_slug
+    expected = job_context.slug
+    assert actual == expected
+
+
+def test_qualified_slug_should_return_job_slug_and_step_slug_when_context_is_child(
+    job_context: Context, input_context: Context
+):
+    # Assert
+    actual = input_context.qualified_slug
+    expected = f"{job_context.slug}.{input_context.slug}"
+    assert actual == expected
+
+
+# =============================================================================
+# Testing Context - Lifecycle Delays
+# =============================================================================
+
+
+def test_context_should_calculate_lifecycle_delays(job_context: Context):
+    # Arrange
+    job_context.setup_at = pendulum.parse("2026-01-15T10:00:00+00:00")
+    job_context.executed_at = pendulum.parse("2026-01-15T10:00:02+00:00")
+    job_context.teardown_at = pendulum.parse("2026-01-15T10:00:10+00:00")
+    job_context.finished_at = pendulum.parse("2026-01-15T10:00:11+00:00")
+
+    # Act
+    result = (
+        job_context.delay,
+        job_context.setup_delay,
+        job_context.execution_delay,
+        job_context.teardown_delay,
     )
 
     # Assert
+    actual = result
+    expected = (
+        11.0,
+        2.0,
+        8.0,
+        1.0,
+    )
+    assert actual == expected
+
+
+# =============================================================================
+# Testing Context._build_template_vars
+# =============================================================================
+
+
+def test_build_template_vars_should_exclude_fields_with_template_false(job_context: Context):
+    # Act
+    job_context._build_template_vars()
+
+    # Assert
+    excluded = {
+        "runner",
+        "registries",
+        "schema",
+        "shared",
+        "template_vars",
+        "setup_at",
+        "executed_at",
+        "teardown_at",
+        "finished_at",
+    }
+    actual = excluded.intersection(job_context.template_vars.keys())
+    expected = set()
+    assert actual == expected
+
+
+def test_build_template_vars_should_include_day(
+    job_context: Context,
+):
+    # Act
+    job_context._build_template_vars()
+
+    # Assert
+    actual = isinstance(job_context.template_vars["DAY"], TemplateDate)
+    expected = True
+    assert actual == expected
+
+
+@freeze_time(FROZEN_TIME)
+def test_build_template_vars_should_expose_day_values(
+    job_context: Context,
+):
+    # Act
+    job_context._build_template_vars()
+
+    # Assert
+    actual = {
+        "ds": str(job_context.template_vars["ds"]),
+        "iso": str(job_context.template_vars["iso"]),
+        "YYYY": str(job_context.template_vars["YYYY"]),
+        "MM": str(job_context.template_vars["MM"]),
+        "DD": str(job_context.template_vars["DD"]),
+    }
+    expected = {
+        "ds": FROZEN_TIME_OBJ.format("YYYY-MM-DD"),
+        "iso": FROZEN_TIME_OBJ.format("YYYY-MM-DD[T]HH:mm:ssZ"),
+        "YYYY": FROZEN_TIME_OBJ.format("YYYY"),
+        "MM": FROZEN_TIME_OBJ.format("MM"),
+        "DD": FROZEN_TIME_OBJ.format("DD"),
+    }
+    assert actual == expected
+
+
+def test_build_template_vars_should_override_base_with_context_fields(job_context: Context):
+    # Arrange
+    base = {
+        "name": "overridden_name",
+        "custom_key": "custom_value",
+    }
+
+    # Act
+    job_context._build_template_vars(base=base)
+
+    # Assert
     actual = (
-        context.id,
-        context.name,
-        context.kind,
-        context.plugin_kind,
-        context.options,
+        job_context.template_vars["name"],
+        job_context.template_vars["custom_key"],
     )
     expected = (
-        "ctx-123",
-        "test_context",
-        "TestKind",
-        "TestPlugin",
-        {"key": "value"},
+        job_context.name,
+        "custom_value",
     )
     assert actual == expected
 
 
-def test_context_should_generate_run_id_automatically():
+@freeze_time(FROZEN_TIME)
+def test_build_template_vars_should_override_base_with_day(
+    job_context: Context,
+):
+    # Arrange
+    base = {
+        "ds": "base_value",
+        "YYYY": "9999",
+    }
+
     # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
+    job_context._build_template_vars(base=base)
 
     # Assert
-    assert context.run_id is not None
-    assert len(context.run_id) > 0
-
-
-# ============================================================================
-# Testing Context - Template Variables
-# ============================================================================
-def test_context_should_include_identity_fields_in_template_vars():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={"key": "value"},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    actual = (
-        context.template_vars["id"],
-        context.template_vars["name"],
-        context.template_vars["kind"],
-        context.template_vars["plugin_kind"],
-    )
-    expected = ("ctx-123", "test_context", "TestKind", "TestPlugin")
+    actual = {
+        "ds": str(job_context.template_vars["ds"]),
+        "YYYY": str(job_context.template_vars["YYYY"]),
+    }
+    expected = {
+        "ds": FROZEN_TIME_OBJ.format("YYYY-MM-DD"),
+        "YYYY": FROZEN_TIME_OBJ.format("YYYY"),
+    }
     assert actual == expected
 
 
-def test_context_should_exclude_session_from_template_vars():
+def test_build_template_vars_should_store_immutable_result(job_context: Context):
     # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        session={"secret": "data"},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    assert "session" not in context.template_vars
-
-
-def test_context_should_merge_custom_template_vars():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        template_vars={"custom_var": "custom_value"},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    actual = (
-        context.template_vars["custom_var"],
-        context.template_vars["id"],
-    )
-    expected = ("custom_value", "ctx-123")
-    assert actual == expected
-
-
-def test_context_template_vars_should_be_immutable():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
+    job_context._build_template_vars()
 
     # Assert
     with pytest.raises(TypeError):
-        context.template_vars["new_key"] = "value"
+        job_context.template_vars["new_key"] = "value"
 
 
-# ============================================================================
-# Testing Context - Runtime Timestamps
-# ============================================================================
-def test_context_should_have_null_timestamps_by_default():
+# =============================================================================
+# Testing Context._build_template_vars - ENV Namespace
+# =============================================================================
+
+
+def test_build_template_vars_should_include_env_from_os(
+    monkeypatch: pytest.MonkeyPatch,
+    job_context: Context,
+):
+    # Arrange
+    monkeypatch.setenv("TIOZIN_BUILD_TEST", "hello")
+
     # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
+    job_context._build_template_vars()
+
+    # Assert
+    actual = job_context.template_vars["ENV"]["TIOZIN_BUILD_TEST"]
+    expected = "hello"
+    assert actual == expected
+
+
+def test_build_template_vars_should_isolate_env_from_context_fields(
+    monkeypatch: pytest.MonkeyPatch,
+    job_context: Context,
+):
+    # Arrange
+    monkeypatch.setenv("name", "from_os")
+
+    # Act
+    job_context._build_template_vars()
 
     # Assert
     actual = (
-        context.setup_at,
-        context.executed_at,
-        context.teardown_at,
-        context.finished_at,
+        job_context.template_vars["name"],
+        job_context.template_vars["ENV"]["name"],
     )
-    expected = (None, None, None, None)
+    expected = (
+        job_context.name,
+        "from_os",
+    )
     assert actual == expected
 
 
-# ============================================================================
-# Testing Context - Timing Helpers
-# ============================================================================
-def test_context_delay_should_calculate_total_duration():
+# =============================================================================
+# Testing Context.render
+# =============================================================================
+
+
+def test_render_should_resolve_context_variable_when_variable_is_in_template(job_context: Context):
     # Arrange
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-    context.setup_at = pendulum.parse("2026-01-15T10:00:00+00:00")
-    context.finished_at = pendulum.parse("2026-01-15T10:00:05+00:00")
+    template = "{{ name }}"
 
     # Act
-    actual = context.delay
+    actual = job_context.render(template)
 
     # Assert
-    expected = 5.0
+    expected = job_context.name
     assert actual == expected
 
 
-def test_context_setup_delay_should_calculate_setup_duration():
+# =============================================================================
+# Testing Context.is_job / Context.is_step
+# =============================================================================
+
+
+def test_is_job_should_be_true_when_context_is_job(job_context: Context):
+    # Act
+    result = job_context.is_job
+
+    # Assert
+    actual = result
+    expected = True
+    assert actual == expected
+
+
+@pytest.mark.parametrize(
+    "context_name",
+    ["input_context", "transform_context", "output_context"],
+    ids=["Input", "Transform", "Output"],
+)
+def test_is_job_should_be_false_when_context_is_step(
+    context_name: str, request: pytest.FixtureRequest
+):
     # Arrange
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-    context.setup_at = pendulum.parse("2026-01-15T10:00:00+00:00")
-    context.executed_at = pendulum.parse("2026-01-15T10:00:02+00:00")
+    ctx: Context = request.getfixturevalue(context_name)
 
     # Act
-    actual = context.setup_delay
+    result = ctx.is_job
 
     # Assert
-    expected = 2.0
+    actual = result
+    expected = False
     assert actual == expected
 
 
-def test_context_execution_delay_should_calculate_execution_duration():
+@pytest.mark.parametrize(
+    "context_name",
+    ["input_context", "transform_context", "output_context"],
+    ids=["Input", "Transform", "Output"],
+)
+def test_is_step_should_be_true_when_context_is_step(
+    context_name: str, request: pytest.FixtureRequest
+):
     # Arrange
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-    context.executed_at = pendulum.parse("2026-01-15T10:00:02+00:00")
-    context.teardown_at = pendulum.parse("2026-01-15T10:00:10+00:00")
+    ctx: Context = request.getfixturevalue(context_name)
 
     # Act
-    actual = context.execution_delay
+    result = ctx.is_step
 
     # Assert
-    expected = 8.0
+    actual = result
+    expected = True
     assert actual == expected
 
 
-def test_context_teardown_delay_should_calculate_teardown_duration():
-    # Arrange
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-    context.teardown_at = pendulum.parse("2026-01-15T10:00:10+00:00")
-    context.finished_at = pendulum.parse("2026-01-15T10:00:11+00:00")
-
+def test_is_step_should_be_false_when_context_is_job(job_context: Context):
     # Act
-    actual = context.teardown_delay
+    result = job_context.is_step
 
     # Assert
-    expected = 1.0
+    actual = result
+    expected = False
     assert actual == expected
-
-
-# ============================================================================
-# Testing Context - Temporary Storage
-# ============================================================================
-def test_context_should_create_temp_workdir_automatically():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    assert context.temp_workdir is not None
-    assert context.temp_workdir.exists()
-    assert context.temp_workdir.is_dir()
-
-
-def test_context_temp_workdir_should_be_organized_by_name_and_run_id():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="my_job",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    # temp_workdir should be: /tmp/tiozin/<name>/<run_id>
-    assert "/tiozin/" in str(context.temp_workdir)
-    assert "/my_job/" in str(context.temp_workdir)
-    assert f"/{context.run_id}" in str(context.temp_workdir)
-
-
-def test_context_temp_workdir_should_be_available_in_template_vars():
-    # Act
-    context = Context(
-        id="ctx-123",
-        name="test_context",
-        kind="TestKind",
-        plugin_kind="TestPlugin",
-        options={},
-        org="acme",
-        region="latam",
-        domain="sales",
-        layer="raw",
-        product="orders",
-        model="daily",
-    )
-
-    # Assert
-    actual = context.template_vars.get("temp_workdir")
-    expected = context.temp_workdir
-    assert actual is expected

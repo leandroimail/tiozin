@@ -1,20 +1,16 @@
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
-
 from pyspark.sql import DataFrame, DataFrameWriter
 
-from tiozin.api import Output
+from tiozin import Dataset, Datasets
 from tiozin.exceptions import RequiredArgumentError
-from tiozin.utils.helpers import as_list
+from tiozin.utils import as_list, trim, trim_lower
 
+from .. import SparkOutput
 from ..typehints import SparkFileFormat, SparkWriteMode
 
-if TYPE_CHECKING:
-    from tiozin.api import StepContext
 
-
-class SparkFileOutput(Output[DataFrame]):
+class SparkFileOutput(SparkOutput):
     """
     Writes a Spark DataFrame to files using Spark.
 
@@ -68,7 +64,7 @@ class SparkFileOutput(Output[DataFrame]):
 
     def __init__(
         self,
-        path: str,
+        path: str = None,
         format: SparkFileFormat = None,
         mode: SparkWriteMode = None,
         partition_by: list[str] = None,
@@ -78,23 +74,29 @@ class SparkFileOutput(Output[DataFrame]):
         RequiredArgumentError.raise_if_missing(
             path=path,
         )
-
-        self.path = path
-        self.format = format or "parquet"
-        self.mode = mode or "overwrite"
+        self.path = trim(path)
+        self.format = trim_lower(format or "parquet")
+        self.mode = trim_lower(mode or "append")
         self.partition_by = as_list(partition_by)
 
-    def write(self, context: StepContext, data: DataFrame) -> DataFrameWriter:
-        self.info(f"Writing {self.format} to {self.path}")
+    def external_datasets(self) -> Datasets:
+        return Datasets(
+            inputs=[],
+            outputs=[Dataset.from_uri(self.path)],
+        )
 
-        writer = data.write.format(self.format).mode(self.mode)
+    def write(self, data: DataFrame) -> DataFrameWriter:
+        self.info(f"Writing {self.format} to `{self.path}`")
+
+        writer = data.write
 
         if self.partition_by:
             writer = writer.partitionBy(*self.partition_by)
 
-        for key, value in self.options.items():
-            writer = writer.option(key, value)
-
-        writer = writer.option("path", self.path)
-
+        writer = (
+            writer.format(self.format)
+            .mode(self.mode)
+            .options(**self.options)
+            .option("path", self.path)
+        )
         return writer

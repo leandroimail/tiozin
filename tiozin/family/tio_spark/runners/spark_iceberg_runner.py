@@ -1,7 +1,8 @@
-from tiozin.exceptions import NotFoundError, RequiredArgumentError
+from tiozin.exceptions import RequiredArgumentError, TiozinNotFoundError
+from tiozin.utils import trim, trim_lower
 
 from ..typehints import SparkIcebergCatalogType, SparkIcebergClass
-from .spark_runner import Context, SparkRunner
+from .spark_runner import SparkRunner
 
 
 class SparkIcebergRunner(SparkRunner):
@@ -82,20 +83,20 @@ class SparkIcebergRunner(SparkRunner):
             "One of `catalog_type` or `catalog_impl` must be provided",
         )
 
-        NotFoundError.raise_if(
+        TiozinNotFoundError.raise_if(
             catalog_type and catalog_type not in self._CATALOG_TYPES,
             f"Unsupported Iceberg catalog type: '{catalog_type}'. "
             f"Supported: {', '.join(self._CATALOG_TYPES)}",
         )
 
-        self.catalog_name = catalog_name
-        self.catalog_type = catalog_type
-        self.catalog_impl = catalog_impl
-        self.catalog_warehouse = catalog_warehouse
-        self.catalog_uri = catalog_uri
-        self.iceberg_class = iceberg_class or self._DEFAULT_SPARK_ICEBERG_CLASS
+        self.catalog_name = trim(catalog_name)
+        self.catalog_type = trim_lower(catalog_type)
+        self.catalog_impl = trim(catalog_impl)
+        self.catalog_warehouse = trim(catalog_warehouse)
+        self.catalog_uri = trim(catalog_uri)
+        self.iceberg_class = trim(iceberg_class or self._DEFAULT_SPARK_ICEBERG_CLASS)
 
-    def setup(self, context: Context) -> None:
+    def setup(self) -> None:
         if self.session:
             return
 
@@ -120,4 +121,4 @@ class SparkIcebergRunner(SparkRunner):
         if self.catalog_impl:
             self.options[f"{catalog}.catalog-impl"] = self.catalog_impl
 
-        super().setup(context)
+        super().setup()

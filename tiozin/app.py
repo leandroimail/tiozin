@@ -1,133 +1,137 @@
 import atexit
 import signal
-from threading import RLock
 
-from tiozin import Job, logs
-from tiozin.api import Loggable
-from tiozin.api.metadata.job_manifest import JobManifest
-from tiozin.assembly.registry_factory import RegistryFactory
-from tiozin.exceptions import TiozinError
-from tiozin.lifecycle import Lifecycle
-from tiozin.utils.app_status import AppStatus
+import wrapt
+
+from . import logs
+from .api import Context, Job, JobManifest
+from .api.loggable import Loggable
+from .api.metadata.bundle import Registries
+from .container import AppContainer
+from .exceptions import TiozinInputError, TiozinInternalError, TiozinUsageError
+from .status import AppStatus
+from .utils import as_flat_list
+
+JobInput = str | JobManifest | Job
 
 
 class TiozinApp(Loggable):
     """
     Main application entrypoint for Tiozin.
 
-    Coordinates job execution and manages the application lifecycle,
-    including registry initialization, context setup, and graceful
-    startup and shutdown handling.
-
-    Jobs are resolved from the job registry, built from manifests,
-    and executed under a controlled runtime environment.
+    Initializes the framework to runs jobs. Handles registry setup, context initialization, and
+    graceful shutdown.
     """
 
-    def __init__(self, registries: RegistryFactory = None) -> None:
+    def __init__(self, settings_path: str = None) -> None:
         super().__init__()
-        self.status = AppStatus.CREATED
-        self.current_job = None
-        self.lock = RLock()
-        self.registries = registries or RegistryFactory()
-        self.job_registry = self.registries.job_registry
-        self.lifecycle = Lifecycle(*self.registries.all_registries())
-        logs.setup()
+        self._status = AppStatus.CREATED
+        self._containers = AppContainer(settings_path)
 
+    @property
+    def registries(self) -> Registries:
+        return self._containers.registries
+
+    @wrapt.synchronized
     def setup(self) -> None:
-        with self.lock:
-            if self.status.is_ready():
-                return
+        if self._status.is_ready():
+            return
 
+        self.info("Application is starting.")
+        self._status = self._status.set_booting()
+
+        # Install Shutdown hooks
+        def on_signal(signum, _) -> None:
+            sigcode = signal.Signals(signum).name
+            self.warning(f"🚨 Interrupted by {sigcode}")
+            raise SystemExit(1)
+
+        signal.signal(signal.SIGTERM, on_signal)
+        signal.signal(signal.SIGINT, on_signal)
+        signal.signal(signal.SIGHUP, on_signal)
+        atexit.register(self.teardown)
+
+        # Start registries
+        self._containers.setup()
+        self._status = self._status.set_ready()
+        self.info("Application startup completed, ready to run jobs.")
+
+    @wrapt.synchronized
+    def teardown(self) -> None:
+        if self._status.is_shutdown():
+            return
+        self.info("Application is shutting down...")
+        self._containers.teardown()
+        self._status = self._status.set_shutdown()
+        self.info("Application shutdown completed.")
+
+    def validate(self, *jobs: str) -> None:
+        """
+        Validates one or more job raw string manifests without running them.
+
+        Accepts YAML/JSON content strings or job identifier strings.
+        Parses and validates each manifest without building or submitting the job.
+        """
+        for job in as_flat_list(*jobs):
             try:
-                self.info("Application is starting.")
-                self.status = self.status.set_booting()
+                self.setup()
+                manifest = JobManifest.try_from_yaml(job)
+                manifest = manifest or self._containers.registries.job.get(job)
 
-                # Install Shutdown hooks
-                def on_signal(signum, _) -> None:
-                    sigcode = signal.Signals(signum).name
-                    self.warning(f"🚨 Interrupted by {sigcode}")
-                    raise SystemExit(1)
+                TiozinInputError.raise_if(
+                    manifest is None,
+                    f"Invalid job: {job}.",
+                )
 
-                signal.signal(signal.SIGTERM, on_signal)
-                signal.signal(signal.SIGINT, on_signal)
-                signal.signal(signal.SIGHUP, on_signal)
-                atexit.register(self.teardown)
-
-                # Start registries
-                self.lifecycle.setup()
-                self.status = self.status.set_waiting()
-                self.info("Application startup completed.")
-            except Exception:
-                self.status = self.status.set_failure()
+                self.info(f"✓ Job `{job}` is valid")
+            except TiozinUsageError as e:
+                self.error(e.message)
                 raise
 
-    def teardown(self) -> None:
-        with self.lock:
-            if self.status.is_app_finished():
-                return
-
-            self.info(f"{self.status.capitalize()} Application is shutting down...")
-
-            if self.status.is_running():
-                self.current_job.teardown()
-                self.lifecycle.teardown()
-                self.status = self.status.set_canceled()
-            else:
-                self.lifecycle.teardown()
-                self.status = self.status.set_completed()
-
-            self.info("Application shutdown completed.")
-
-    def run(self, job: str | JobManifest | Job) -> Job:
+    def run(self, *jobs: JobInput) -> list[object]:
         """
-        Run a job.
+        Runs one or more jobs in sequence.
 
-        This method accepts multiple input representations and normalizes them
-        into a `Job` instance before execution.
+        Accepts one or more jobs as positional arguments, or a single list.
+        Each item may be a `Job` instance, a `JobManifest`, a YAML/JSON string,
+        or a job identifier string.
 
-        Supported input forms:
-        - `Job`: Executed directly.
-        - `JobManifest`: Used to build the job.
-        - `str` (YAML/JSON): Parsed and validated as a manifest.
-        - `str` (identifier): Resolved from the current job registry.
-
-        The resolved job is executed within the application lifecycle.
-
-        Args:
-            job: A Job instance, JobManifest, YAML/JSON manifest string, or a job identifier.
-
-        Returns:
-            The job execution result, if any.
-
-        Raises:
-            JobNotFoundError: If the job identifier cannot be resolved.
-            ManifestError: If the manifest string is invalid.
+        Returns the job result for a single job, or a list of results otherwise.
         """
-        self.setup()
+        results = []
 
-        with self.lock:
+        for job in as_flat_list(*jobs):
             try:
-                self.current_job = None
-                self.status = self.status.set_running()
+                self.setup()
 
                 if isinstance(job, (str, JobManifest)):
-                    manifest = JobManifest.try_from_yaml_or_json(job)
-                    if manifest is None:
-                        manifest = self.job_registry.get(identifier=job)
+                    # Attempt yaml string or JobManifest
+                    manifest = JobManifest.try_from_yaml(job)
+                    # Attempt identifier string
+                    manifest = manifest or self._containers.registries.job.get(job)
+                    # Manifest is parsed, now build the job
                     job = Job.builder().from_manifest(manifest).build()
 
-                self.current_job = job
-                result = job.submit()
-                self.status = self.status.set_success()
-                return result
-            except TiozinError as e:
-                self.status = self.status.set_failure()
+                TiozinInputError.raise_if(
+                    not isinstance(job, Job),
+                    f"Invalid job: {job}.",
+                )
+
+                with Context.for_job(job, registries=self._containers.registries):
+                    data = job.submit()
+                    results.append(data)
+
+            except TiozinUsageError as e:
                 self.error(e.message)
-                raise SystemExit(1) from e
-            except Exception:
-                self.status = self.status.set_failure()
-                identifier = self.current_job.name if self.current_job else str(job)
-                self.exception(f"Unexpected error while executing job `{identifier}`.")
                 raise
-            finally:
-                self.current_job = None
+            except TiozinInternalError as e:
+                self.exception(e.message)
+                raise
+            except Exception as e:
+                self.exception("Unexpected error while executing job.")
+                raise TiozinInternalError() from e
+
+        return results
+
+
+logs.setup()

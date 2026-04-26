@@ -1,6 +1,6 @@
 [project]
 name = "tiozin"
-version = "1.4.0"
+version = "3.0.0"
 description = "Tiozin, your friendly ETL framework"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -21,36 +21,34 @@ classifiers = [
 
 dependencies = [
   "pydantic ~=2.12",
+  "pydantic-settings ~=2.13.1",
   "environs ~=14.3",
   "single-source ~=0.4",
   "structlog ~=25.5",
   "uuid-utils ~=0.12",
   "typer ~=0.20",
   "ruamel-yaml ~=0.18",
-  "fsspec ~=2026.1",
   "wrapt ~=2.0.1",
   "jinja2 ~=3.1.6",
   "pendulum ~=3.1.0",
+  "python-slugify ~=8.0.4",
+  "openlineage-python ~=1.45.0",
+  "fsspec[s3,gcs,adl,sftp] ~=2026.2.0",
+  # NOTE: Temporary dependencies (to be removed)
+  # Required to reuse schema converters, but most converters are bugged
+  "datacontract-cli ~=0.11.7",
 ]
 
 [project.optional-dependencies]
-aws = [
-  "s3fs ~=2026.1",
-]
-gcp = [
-  "gcsfs ~=2026.1",
-]
-azure = [
-  "adlfs ~=2025.8",
-]
 tio_spark = [
   "pyspark >=3.5.0,<4.0.0",
+  # NOTE: Temporary dependencies (to be removed)
+  # Required due to unnecessary runtime imports in datacontract-cli schema converters
+  "databricks-sdk ~=0.102.0",
 ]
-
-[project.urls]
-Homepage = "https://github.com/fdmorison/tiozin"
-Repository = "https://github.com/fdmorison/tiozin"
-Issues = "https://github.com/fdmorison/tiozin/issues"
+tio_duckdb = [
+  "duckdb>=1.4.4,<2.0.0",
+]
 
 [dependency-groups]
 dev = [
@@ -63,11 +61,12 @@ test = [
   "pytest-cov ==7.0.0",
   "freezegun ==1.5.5",
   "testcontainers ==4.13.2",
+  "psycopg2-binary ==2.9.11",
   "assertpy ==1.1",
   "pandas ==2.3.3",
   "pyarrow ==23.0.0",
   "numpy ==1.26.4",
-  "tiozin[aws,gcp,tio_spark]",
+  "tiozin[tio_spark,tio_duckdb]",
 ]
 
 lint = [
@@ -75,16 +74,18 @@ lint = [
   "pre-commit ==4.3.0",
 ]
 
-[build-system]
-requires = ["hatchling"]
-build-backend = "hatchling.build"
-
 [project.scripts]
 tiozin = "tiozin.cli:main"
 
 [project.entry-points."tiozin.family"]
 tio_kernel = "tiozin.family.tio_kernel"
 tio_spark = "tiozin.family.tio_spark"
+tio_duckdb = "tiozin.family.tio_duckdb"
+
+[project.urls]
+Homepage = "https://github.com/fdmorison/tiozin"
+Repository = "https://github.com/fdmorison/tiozin"
+Issues = "https://github.com/fdmorison/tiozin/issues"
 
 [tool.uv]
 required-version = ">=0.8.1"
@@ -95,8 +96,8 @@ url = "https://pypi.org/simple"
 default = true
 
 [tool.pytest.ini_options]
-asyncio_mode = "auto"
-addopts = "--cov --cov-report term"
+testpaths = ["tests"]
+addopts = "--import-mode=importlib --cov --cov-report term"
 
 [tool.coverage.run]
 source = ["tiozin"]
@@ -104,6 +105,7 @@ omit = [
   "tiozin/env.py",
   "tiozin/config.py",
   "tiozin/logs.py",
+  "tiozin/**/__init__.py",
 ]
 
 [tool.coverage.report]
@@ -115,9 +117,21 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
+ignore = ["B008", "B904", "B021"]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 100
 
 [tool.ruff.lint.isort]
 known-first-party = ["tiozin"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.sdist]
+only-include = [
+  "tiozin",
+  "README.md",
+  "pyproject.toml"
+]

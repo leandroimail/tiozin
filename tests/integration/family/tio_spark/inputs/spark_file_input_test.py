@@ -1,30 +1,11 @@
 from pathlib import Path
 
+import pytest
 from pyspark.sql import SparkSession
 from pyspark.testing import assertDataFrameEqual
 
-from tiozin.family.tio_spark.inputs.file_input import SparkFileInput
-
-# ============================================================================
-# Helpers
-# ============================================================================
-
-
-class DummyRunner:
-    def __init__(self, spark: SparkSession, streaming: bool = False):
-        self.session = spark
-        self.streaming = streaming
-
-
-class DummyJob:
-    def __init__(self, runner):
-        self.runner = runner
-
-
-class DummyContext:
-    def __init__(self, runner):
-        self.job = DummyJob(runner)
-
+from tiozin import Context
+from tiozin.family.tio_spark import SparkFileInput
 
 BASE_PATH = "./tests/mocks/data"
 
@@ -32,26 +13,21 @@ BASE_PATH = "./tests/mocks/data"
 # ============================================================================
 # Testing SparkFileInput - Core Behavior
 # ============================================================================
-
-
-def test_input_should_read_text_files(spark_session: SparkSession):
+def test_input_should_read_text_files(spark: SparkSession):
     """Reads plain text files into a DataFrame."""
     # Arrange
     path = f"{BASE_PATH}/text/sample.txt"
-    context = DummyContext(
-        DummyRunner(spark_session),
-    )
 
     # Act
     result = SparkFileInput(
         name="test",
         path=path,
         format="text",
-    ).read(context)
+    ).read()
 
     # Assert
     actual = result
-    expected = spark_session.createDataFrame(
+    expected = spark.createDataFrame(
         [
             ("hello world",),
             ("hello spark",),
@@ -61,24 +37,21 @@ def test_input_should_read_text_files(spark_session: SparkSession):
     assertDataFrameEqual(actual, expected, checkRowOrder=True)
 
 
-def test_input_should_read_json_files(spark_session: SparkSession):
+def test_input_should_read_json_files(spark: SparkSession):
     """Reads JSON files into a DataFrame using Spark semantics."""
     # Arrange
     path = f"{BASE_PATH}/json/sample.json"
-    context = DummyContext(
-        DummyRunner(spark_session),
-    )
 
     # Act
     result = SparkFileInput(
         name="test",
         path=path,
         format="json",
-    ).read(context)
+    ).read()
 
     # Assert
     actual = result
-    expected = spark_session.createDataFrame(
+    expected = spark.createDataFrame(
         [
             ("hello world",),
             ("hello spark",),
@@ -91,15 +64,10 @@ def test_input_should_read_json_files(spark_session: SparkSession):
 # ============================================================================
 # Testing SparkFileInput - Reader Options
 # ============================================================================
-
-
-def test_input_should_apply_reader_options(spark_session: SparkSession):
+def test_input_should_apply_reader_options():
     """Applies Spark reader options when loading files."""
     # Arrange
     path = f"{BASE_PATH}/json/sample.json"
-    context = DummyContext(
-        DummyRunner(spark_session),
-    )
 
     # Act
     actual = SparkFileInput(
@@ -107,7 +75,7 @@ def test_input_should_apply_reader_options(spark_session: SparkSession):
         path=path,
         format="json",
         inferSchema=True,
-    ).read(context)
+    ).read()
 
     # Assert
     # schema inference doesn't change the value, but ensures options are applied
@@ -119,34 +87,67 @@ def test_input_should_apply_reader_options(spark_session: SparkSession):
 # ============================================================================
 
 
-def test_input_should_include_input_file_metadata(spark_session: SparkSession):
-    """Adds input file path and file name columns when enabled."""
+@pytest.mark.parametrize(
+    "filename,filestem,filetype",
+    [
+        ("sample", "sample", ""),
+        ("sample.txt", "sample", "txt"),
+    ],
+)
+def test_input_should_explode_filepath(
+    filename: str,
+    filestem: str,
+    filetype: str,
+    spark: SparkSession,
+):
+    """Expands filepath into semantic columns when enabled."""
     # Arrange
-    path = f"{BASE_PATH}/text/sample.txt"
-    absolute_path = Path(path).resolve()
-    context = DummyContext(
-        DummyRunner(spark_session),
-    )
+    path = f"{BASE_PATH}/text/{filename}"
+    dirpath = Path(path).resolve().parent
+    filepath = f"file://{dirpath}/{filename}"
 
     # Act
     result = SparkFileInput(
         name="test",
         path=path,
         format="text",
-        include_input_file=True,
-    ).read(context)
+        explode_filepath=True,
+    ).read()
 
     # Assert
     actual = result
-    expected = spark_session.createDataFrame(
+    expected = spark.createDataFrame(
         [
-            ("hello world", f"file://{absolute_path}", "sample.txt"),
-            ("hello spark", f"file://{absolute_path}", "sample.txt"),
+            (
+                "hello world",
+                24,
+                f"file://{dirpath}",
+                "text",
+                filepath,
+                filename,
+                filestem,
+                filetype,
+            ),
+            (
+                "hello spark",
+                24,
+                f"file://{dirpath}",
+                "text",
+                filepath,
+                filename,
+                filestem,
+                filetype,
+            ),
         ],
         schema="""
-            value STRING,
-            input_file_path STRING,
-            input_file_name STRING
+            value    STRING,
+            filesize BIGINT,
+            dirpath  STRING,
+            dirname  STRING,
+            filepath STRING,
+            filename STRING,
+            filestem STRING,
+            filetype STRING
         """,
     )
     assertDataFrameEqual(actual, expected, checkRowOrder=True)
@@ -155,22 +156,18 @@ def test_input_should_include_input_file_metadata(spark_session: SparkSession):
 # ============================================================================
 # Testing SparkFileInput - Streaming Mode
 # ============================================================================
-
-
-def test_input_should_use_streaming_reader_when_runner_is_streaming(spark_session: SparkSession):
+def test_input_should_use_streaming_reader_when_runner_is_streaming():
     """Uses Spark readStream when the runner is in streaming mode."""
     # Arrange
     path = f"{BASE_PATH}/text/sample.txt"
-    context = DummyContext(
-        DummyRunner(spark_session, streaming=True),
-    )
+    Context.current().job.runner.streaming = True
 
     # Act
     df = SparkFileInput(
         name="test",
         path=path,
         format="text",
-    ).read(context)
+    ).read()
 
     # Assert
     assert df.isStreaming is True

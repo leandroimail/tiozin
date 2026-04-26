@@ -1,32 +1,36 @@
 from typing import Any
 
-from tiozin.api import StepContext, Transform
+from tiozin.api import Transform
 
 
 class NoOpTransform(Transform):
     """
     No-op Tiozin Transform.
 
-    Does nothing. Returns None for all operations.
+    Does nothing. Returns an empty dataset for all operations.
     Useful for testing or when metric tracking is disabled.
     """
 
-    def __init__(self, verbose: bool = False, **options) -> None:
+    def __init__(self, verbose: bool = True, force_error: bool = False, **options) -> None:
         super().__init__(**options)
         self.verbose = verbose
+        self.force_error = force_error
 
-    def setup(self, context: StepContext, *data: Any) -> None:
+    def setup(self, *data: Any) -> None:
         if self.verbose:
-            self.info("Setup skipped.")
+            self.info("Tiozin is preparing transform")
 
-    def transform(self, context: StepContext, *data: Any) -> Any:
+    def transform(self, *data: Any) -> Any:
         if self.verbose:
-            args = self.to_dict(exclude={"description", "name"})
+            args = self.to_dict(exclude="name")
             args.update(args.pop("options"))
-            self.info("The transformation was skipped.")
-            self.info("Properties:", **args)
-        return None
+            self.info("Tiozin is transforming data", **args)
 
-    def teardown(self, context: StepContext, *data: Any) -> None:
+        if self.force_error:
+            raise RuntimeError("Forced error for testing purposes")
+
+        return []
+
+    def teardown(self, *data: Any) -> None:
         if self.verbose:
-            self.info("Teardown skipped.")
+            self.info("Tiozin is finishing transform lifecycle")

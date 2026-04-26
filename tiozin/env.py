@@ -1,10 +1,26 @@
 import logging
 import socket
+from pathlib import Path
 
 from environs import Env
 
+# ===============================================
+#           Load environment variables
+# ===============================================
+# System-wide
 _env = Env(expand_vars=True)
-_env.read_env()
+_env.read_env("/etc/tiozin/.env", recurse=False)
+
+# User-level
+_env.read_env(Path.home() / ".env", recurse=False)
+_env.read_env(Path.home() / ".config/tiozin/.env", recurse=False)
+
+# Container / mount
+_env.read_env("/config/.env", recurse=False)
+_env.read_env("/tiozin/.env", recurse=False)
+
+# Project-level (PWD + parents)
+_env.read_env(recurse=True)
 
 # ===============================================
 #           General
@@ -26,3 +42,19 @@ TIO_LOG_JSON = _env.bool("TIO_LOG_JSON", False)
 
 # TIO_LOG_JSON_ENSURE_ASCII - Ensure ASCII encoding in JSON logs.
 TIO_LOG_JSON_ENSURE_ASCII = _env.bool("TIO_LOG_JSON_ENSURE_ASCII", False)
+
+# TIO_LOG_SHOW_LOCALS - Show local variables in exception tracebacks.
+TIO_LOG_SHOW_LOCALS = _env.bool("TIO_LOG_SHOW_LOCALS", False)
+
+# TIO_LOG_REDACT_MIN_LENGTH - Minimum secret length to qualify for redaction in logs.
+TIO_LOG_REDACT_MIN_LENGTH = _env.int("TIO_LOG_REDACT_MIN_LENGTH", 3)
+
+# ===============================================
+#           Tiozin Customizations
+# ===============================================
+# TIO_NAMESPACE_TEMPLATE - Jinja template for the job namespace.
+# Available variables: org, region, domain, subdomain, layer, product, model.
+TIO_NAMESPACE_TEMPLATE = _env.str(
+    "TIO_JOB_NAMESPACE_TEMPLATE",
+    "{{org}}.{{region}}.{{domain}}.{{subdomain}}",
+)

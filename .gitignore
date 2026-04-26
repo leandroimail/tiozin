@@ -45,6 +45,8 @@ ENV/
 *.log
 **/logs/
 **/*.log
+!tiozin/logs/
+!tests/unit/logs/
 
 # Database files
 *.db
@@ -57,3 +59,10 @@ main.py
 test.py
 output
 .output
+metastore_db
+spark-warehouse
+.scratch
+tiozin.yaml
+!secret.py
+!secret.md
+!secrets.md

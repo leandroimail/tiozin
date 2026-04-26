@@ -1,0 +1,30 @@
+registries:
+
+  setting:
+    kind: FileSettingRegistry
+    name: delegator
+    location: tests/mocks/settings/default.yaml
+
+  job:
+    kind: FileJobRegistry
+    name: my-job-registry-0
+
+  schema:
+    kind: NoOpSchemaRegistry
+    name: my-schema-registry-0
+
+  secret:
+    kind: NoOpSecretRegistry
+    name: my-secret-registry-0
+
+  transaction:
+    kind: NoOpTransactionRegistry
+    name: my-transaction-registry-0
+
+  lineage:
+    kind: NoOpLineageRegistry
+    name: my-lineage-registry-0
+
+  metric:
+    kind: NoOpMetricRegistry
+    name: my-metric-registry-0

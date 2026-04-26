@@ -1,29 +1,88 @@
 # isort: skip_file
-# flake8: noqa
+"""
+Tiozin API public package.
 
-from .loggable import Loggable as Loggable
-from .plugin import PlugIn as PlugIn
-from .registry import Registry as Registry
+This module defines the public, stable interface for building Tiozin pipelines.
 
-from .metadata.job_manifest import JobManifest as JobManifest
+Only the symbols exported here are considered part of the supported API.
+All other modules and classes inside this package are internal implementation
+details and may change without notice.
+"""
 
-from .registries.job_registry import JobRegistry as JobRegistry
-from .registries.lineage_registry import LineageRegistry as LineageRegistry
-from .registries.metric_registry import MetricRegistry as MetricRegistry
-from .registries.schema_registry import SchemaRegistry as SchemaRegistry
-from .registries.secret_registry import SecretRegistry as SecretRegistry
-from .registries.setting_registry import SettingRegistry as SettingRegistry
-from .registries.transaction_registry import TransactionRegistry as TransactionRegistry
+from typing import TypeAlias
 
-from .processors.context import Context as Context
+# Bases
+from .tiozin import Tiozin
+from .metadata.registry import Registry
 
-from .processors.runner import Runner as Runner
+# Metadata
+from .metadata.job.model import (
+    InputManifest,
+    JobManifest,
+    OutputManifest,
+    RunnerManifest,
+    TransformManifest,
+)
+from .metadata.lineage.model import LineageDataset, LineageEvent, LineageRunEvent
+from .metadata.secret.model import Secret
+from .metadata.setting.model import SettingsManifest
+from .metadata.schema.model import Schema
 
-from .processors.step_context import StepContext as StepContext
-from .processors.input import Input as Input
-from .processors.transform import Transform as Transform
-from .processors.transform import CoTransform as CoTransform
-from .processors.output import Output as Output
+# Registries
+from .metadata.job.registry import JobRegistry
+from .metadata.lineage.registry import LineageRegistry
+from .metadata.metric.registry import MetricRegistry
+from .metadata.schema.registry import SchemaRegistry
+from .metadata.secret.registry import SecretRegistry
+from .metadata.setting.registry import SettingRegistry
+from .metadata.transaction.registry import TransactionRegistry
 
-from .processors.job_context import JobContext as JobContext
-from .processors.job import Job as Job
+# Runtime
+from .context import Context
+from .runtime.runner import Runner
+from .runtime.input import Input
+from .runtime.transform import Transform, CoTransform
+from .runtime.output import Output
+from .runtime.job import Job
+from .runtime.dataset import Dataset, Datasets
+
+# Type aliases
+EtlStep: TypeAlias = Transform | Input | Output
+
+__all__ = [
+    # Bases
+    "Registry",
+    "Tiozin",
+    # Metadata
+    "InputManifest",
+    "JobManifest",
+    "OutputManifest",
+    "RunnerManifest",
+    "TransformManifest",
+    "Dataset",
+    "Datasets",
+    "LineageDataset",
+    "LineageEvent",
+    "LineageRunEvent",
+    "Secret",
+    "SettingsManifest",
+    "Schema",
+    # Registries
+    "JobRegistry",
+    "LineageRegistry",
+    "MetricRegistry",
+    "SchemaRegistry",
+    "SecretRegistry",
+    "SettingRegistry",
+    "TransactionRegistry",
+    # Runtime
+    "Context",
+    "Input",
+    "Job",
+    "Output",
+    "Runner",
+    "Transform",
+    "CoTransform",
+    # Type aliases
+    "EtlStep",
+]

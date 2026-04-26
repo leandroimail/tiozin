@@ -1,72 +1,36 @@
-import fsspec
-
-from tiozin.api import JobRegistry
-from tiozin.api.metadata.job_manifest import JobManifest
+from tiozin import JobManifest, JobRegistry
 from tiozin.exceptions import JobNotFoundError
+from tiozin.utils import join_path
 
 
 class FileJobRegistry(JobRegistry):
     """
     File-based job manifest storage.
 
-    Reads and writes manifests from filesystem or object storage
-    via fsspec (e.g. local paths, s3://, gs://, az://).
+    Resolves job manifest locations and delegates reading and writing to
+    the model layer.
+
+    Supports local paths and remote URIs via fsspec, including:
+    s3://, gs://, az://, http://, https://, ftp://, and sftp://.
 
     Supported formats: YAML (.yaml, .yml) and JSON (.json).
+
+    Attributes:
+        location: Root path or URI where job manifests are stored.
     """
 
-    def __init__(self, **options):
-        super().__init__(**options)
+    def __init__(self, location: str = None, **options):
+        super().__init__(location=location, **options)
 
-    def get(self, identifier: str, version: str = None) -> JobManifest:
-        """
-        Retrieve a job manifest from the filesystem or object storage.
-
-        Args:
-            identifier: File path or URI with extension (.yaml, .yml, or .json).
-            version: Not used in this implementation.
-
-        Returns:
-            Validated JobManifest instance.
-
-        Raises:
-            FileNotFoundError: If the file does not exist.
-            ManifestError: If the file contains invalid YAML/JSON or validation fails.
-        """
+    def get(self, identifier: str) -> JobManifest:
         try:
-            self.info(f"Reading job manifest from {identifier}")
-            with fsspec.open(
-                identifier,
-                mode="r",
-                **self.options,
-            ) as f:
-                return JobManifest.from_yaml_or_json(f.read())
+            path = join_path(self.location, identifier)
+            self.info(f"Reading job from {path}")
+            return JobManifest.from_file(path, **self.options)
         except FileNotFoundError as e:
-            raise JobNotFoundError(identifier) from e
+            raise JobNotFoundError("No job found at path `{name}`", name=path) from e
 
     def register(self, identifier: str, value: JobManifest) -> None:
-        """
-        Register a job manifest to the filesystem or object storage.
-
-        Args:
-            identifier: File path or URI with extension (.yaml, .yml, or .json).
-            value: JobManifest instance to serialize and save.
-
-        Raises:
-            ValueError: If the file extension is not supported.
-        """
-        self.info(f"Writing job manifest to {identifier}")
-
-        if identifier.endswith((".yaml", ".yml")):
-            data = value.to_yaml()
-        elif identifier.endswith(".json"):
-            data = value.to_json()
-        else:
-            raise ValueError(f"Unsupported manifest format: {identifier}")
-
-        with fsspec.open(
-            identifier,
-            mode="w",
-            **self.options,
-        ) as f:
-            f.write(data)
+        path = join_path(self.location, identifier)
+        self.info(f"Writing job to {path}")
+        value.to_file(path, **self.options)

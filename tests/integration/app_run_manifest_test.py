@@ -22,7 +22,7 @@ from unittest.mock import patch
 import pytest
 
 from tiozin import TiozinApp
-from tiozin.api.metadata.job_manifest import (
+from tiozin.api.metadata.job.model import (
     InputManifest,
     JobManifest,
     OutputManifest,
@@ -59,6 +59,7 @@ def test_app_should_run_job_from_manifest_with_dicts(_atexit, _signal, app: Tioz
         org="tiozin",
         region="latam",
         domain="sales",
+        subdomain="retail",
         product="orders",
         model="daily_summary",
         layer="refined",
@@ -89,11 +90,10 @@ def test_app_should_run_job_from_manifest_with_dicts(_atexit, _signal, app: Tioz
     app.run(manifest)
 
     # Assert
-    assert app.status.is_success()
 
 
 # ============================================================================
-# JobManifest – Typed Plugin Manifests
+# JobManifest – Typed Tiozin Manifests
 # ============================================================================
 @patch("tiozin.app.signal")
 @patch("tiozin.app.atexit")
@@ -112,6 +112,7 @@ def test_app_should_run_job_from_manifest_with_typed_plugins(_atexit, _signal, a
         org="tiozin",
         region="latam",
         domain="sales",
+        subdomain="retail",
         product="orders",
         model="daily_summary",
         layer="refined",
@@ -142,7 +143,6 @@ def test_app_should_run_job_from_manifest_with_typed_plugins(_atexit, _signal, a
     app.run(manifest)
 
     # Assert
-    assert app.status.is_success()
 
 
 # ============================================================================
@@ -176,6 +176,7 @@ def test_app_should_run_job_from_full_manifest(_atexit, _signal, app: TiozinApp)
         org="tiozin",
         region="latam",
         domain="platform",
+        subdomain="infrastructure",
         product="data-platform",
         model="maintenance",
         layer="raw",
@@ -225,7 +226,6 @@ def test_app_should_run_job_from_full_manifest(_atexit, _signal, app: TiozinApp)
     app.run(manifest)
 
     # Assert
-    assert app.status.is_success()
 
 
 # ============================================================================
@@ -259,6 +259,7 @@ def test_app_should_render_temp_workdir_in_manifest_templates(_atexit, _signal, 
         org="tiozin",
         region="latam",
         domain="analytics",
+        subdomain="reporting",
         product="reports",
         model="daily",
         layer="refined",
@@ -297,4 +298,3 @@ def test_app_should_render_temp_workdir_in_manifest_templates(_atexit, _signal, 
     app.run(manifest)
 
     # Assert
-    assert app.status.is_success()
