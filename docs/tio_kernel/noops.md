@@ -20,7 +20,7 @@ runner:
 
 ## NoOpInput
 
-An input that does nothing and returns `None`.
+An input that does nothing and returns an empty list.
 
 ```yaml
 inputs:
@@ -37,7 +37,7 @@ inputs:
 
 ## NoOpTransform
 
-A transform that does nothing and returns `None`.
+A transform that does nothing and returns an empty list.
 
 ```yaml
 transforms:
@@ -54,7 +54,7 @@ transforms:
 
 ## NoOpOutput
 
-An output that does nothing and returns `None`.
+An output that does nothing and returns an empty list.
 
 ```yaml
 outputs:
@@ -80,7 +80,7 @@ NoOp registries do nothing. Use them when the real registry is not available.
 | `tio_kernel:NoOpSchemaRegistry` | `SchemaRegistry` |
 | `tio_kernel:NoOpLineageRegistry` | `LineageRegistry` |
 | `tio_kernel:NoOpMetricRegistry` | `MetricRegistry` |
-| `tio_kernel:NoOpTransactionRegistry` | `TransactionRegistry` |
+| `tio_kernel:NoOpBatchRegistry` | `BatchRegistry` |
 
 ```yaml
 registries:

@@ -23,6 +23,9 @@ from tiozin.api import (
     Dataset,
     Datasets,
     Schema,
+    Batch,
+    BatchStatus,
+    BacklogPolicy,
 )
 
 # Registries
@@ -33,7 +36,7 @@ from tiozin.api import (
     SchemaRegistry,
     SecretRegistry,
     SettingRegistry,
-    TransactionRegistry,
+    BatchRegistry,
 )
 
 # Processors
@@ -63,6 +66,9 @@ __all__ = [
     "Secret",
     "SettingsManifest",
     "Schema",
+    "Batch",
+    "BatchStatus",
+    "BacklogPolicy",
     # Registries
     "JobRegistry",
     "LineageRegistry",
@@ -70,7 +76,7 @@ __all__ = [
     "SchemaRegistry",
     "SecretRegistry",
     "SettingRegistry",
-    "TransactionRegistry",
+    "BatchRegistry",
     # Processors
     "Runner",
     "Transform",

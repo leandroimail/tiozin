@@ -2,7 +2,7 @@ from tiozin.api import Registry, SettingRegistry
 from tiozin.api.loggable import Loggable
 from tiozin.api.metadata.bundle import Registries
 from tiozin.api.metadata.setting.model import SettingRegistryManifest
-from tiozin.compose.assembly.tiozin_factory import tiozin_factory
+from tiozin.compose.assembly.tiozin_registry import tiozin_registry
 
 
 class AppContainer(Loggable):
@@ -22,63 +22,53 @@ class AppContainer(Loggable):
         self.ready = False
         self.settings_path = settings_path
         self.registries: Registries = Registries()
-        self._boot_order: list[Registry] = []
+        self._setup_order: list[Registry] = []
 
     def setup(self) -> None:
         defaults = SettingRegistryManifest()
         defaults.location = defaults.location or self.settings_path
 
-        setting_registry = tiozin_factory.safe_load(
-            tiozin_role=SettingRegistry,
+        setting_registry = tiozin_registry.load(
+            role=SettingRegistry,
             **defaults.model_dump(),
         )
-        self._setup_registry(setting_registry)
+        setting_registry.setup()
 
         manifest = setting_registry.get()
-        self.registries = Registries(
-            setting=setting_registry,
-            secret=tiozin_factory.load_manifest(manifest.registries.secret),
-            schema=tiozin_factory.load_manifest(manifest.registries.schema),
-            transaction=tiozin_factory.load_manifest(manifest.registries.transaction),
-            job=tiozin_factory.load_manifest(manifest.registries.job),
-            metric=tiozin_factory.load_manifest(manifest.registries.metric),
-            lineage=tiozin_factory.load_manifest(manifest.registries.lineage),
+
+        tiozin_registry.with_defaults(
+            [e.model_dump() for e in manifest.runtime_defaults],
         )
 
-        self._boot_order = [
+        self.registries = Registries(
+            setting=setting_registry,
+            secret=tiozin_registry.load_manifest(manifest.registries.secret),
+            schema=tiozin_registry.load_manifest(manifest.registries.schema),
+            batch=tiozin_registry.load_manifest(manifest.registries.batch),
+            job=tiozin_registry.load_manifest(manifest.registries.job),
+            metric=tiozin_registry.load_manifest(manifest.registries.metric),
+            lineage=tiozin_registry.load_manifest(manifest.registries.lineage),
+        )
+
+        self._setup_order = [
             self.registries.setting,
             self.registries.secret,
             self.registries.schema,
             self.registries.metric,
             self.registries.lineage,
-            self.registries.transaction,
+            self.registries.batch,
             self.registries.job,
         ]
 
-        for registry in self._boot_order:
-            self._setup_registry(registry)
+        for registry in self._setup_order:
+            registry.setup()
+            if registry.ready:
+                self.info(f"🟢 {registry} is ready.")
 
         self.ready = True
 
-    def _setup_registry(self, registry: Registry) -> None:
-        try:
-            if not registry.ready:
-                registry.setup()
-                registry.ready = True
-                self.info(f"🟢 {registry.uri} is ready.")
-        except Exception as e:
-            self.error(f"🚨 {registry.uri} setup failed: {e}.")
-            raise
-
     def teardown(self) -> None:
-        for registry in reversed(self._boot_order):
-            try:
-                if registry.ready:
-                    registry.teardown()
-                    self.info(f"🛑 {registry.uri} shutdown is successful.")
-                else:
-                    self.info(f"🛑 {registry.uri} shutdown skipped (uninitialized).")
-            except Exception:
-                self.exception(f"🚨 {registry.uri} shutdown failed.")
-            finally:
-                registry.ready = False
+        for registry in reversed(self._setup_order):
+            registry.teardown()
+            self.info(f"🛑 {registry} shutdown completed.")
+        self.ready = False

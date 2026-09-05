@@ -33,6 +33,9 @@ from tiozin.api.metadata.job.exceptions import (
     JobError,
     JobNotFoundError,
 )
+from tiozin.api.runtime.job.exceptions import (
+    JobRuntimeError,
+)
 from tiozin.api.metadata.schema.exceptions import (
     SchemaError,
     SchemaNotFoundError,
@@ -41,6 +44,12 @@ from tiozin.api.metadata.schema.exceptions import (
 from tiozin.api.metadata.setting.exceptions import (
     SettingsError,
     SettingsNotFoundError,
+)
+from tiozin.api.metadata.batch.exceptions import (
+    BatchAlreadyExistsError,
+    BatchError,
+    BatchNotFoundError,
+    BatchTransitionError,
 )
 from tiozin.compose.exceptions import (
     PluginConflictError,
@@ -62,6 +71,8 @@ __all__ = [
     "TiozinPreconditionError",
     "TiozinUnavailableError",
     "TiozinNotImplementedError",
+    # Runtime
+    "JobRuntimeError",
     # Domain
     "ModelError",
     "JobError",
@@ -73,6 +84,10 @@ __all__ = [
     "SettingsError",
     "SettingsNotFoundError",
     "SecretError",
+    "BatchError",
+    "BatchTransitionError",
+    "BatchAlreadyExistsError",
+    "BatchNotFoundError",
     "SecretNotFoundError",
     "PluginError",
     "PluginNotFoundError",

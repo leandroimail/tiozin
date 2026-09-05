@@ -13,19 +13,20 @@ registries:
 
 | Property | Description | Default |
 |---|---|---|
-| `location` | Base URL of the OpenLineage backend | none |
+| `location` | Base URL of the OpenLineage backend | |
 | `timeout` | HTTP request timeout in seconds | `3` |
 | `verify` | Verify TLS certificates | `true` |
-| `api_key` | Bearer token for API key authentication | none |
+| `api_key` | Bearer token for API key authentication | |
 | `readonly` | Reject write operations | `false` |
 | `cache` | Cache retrieved metadata in memory | `false` |
-| `failfast` | Raise an error when metadata is not found; returns `null` when `false` | `false` |
-| `name` | Display name for this registry instance | class name |
-| `description` | Human-readable description | none |
+| `emit_level` | Controls which events are emitted: `JOB` (job-level only), `STEP` (steps only), or `ALL` (job and steps) | `JOB` |
+| `failfast` | When `true`, raises when metadata is not found; when `false`, returns `null` | `false` |
+| `name` | Display name for this registry instance | |
+| `description` | Human-readable description | |
 
 ## How it works
 
-You do not call lineage methods directly. The framework emits events automatically at each job lifecycle transition:
+Lineage methods are not called directly. The framework emits events automatically at each job lifecycle transition:
 
 | State | When |
 |---|---|
@@ -74,7 +75,7 @@ Each event follows the OpenLineage `RunEvent` spec:
 }
 ```
 
-The job `namespace` comes from the job's `namespace` field. When not set explicitly, it is derived from `TIO_JOB_NAMESPACE_TEMPLATE` (default: `org.region.domain.subdomain`). The `name` is the job slug.
+The job `namespace` comes from the job's `namespace` field. When not set explicitly, it is derived from `TIO_JOB_NAMESPACE_TEMPLATE` (default: `org.region.domain.subdomain`). The `name` is the job name. Step-level events use the qualified form `<job_name>.<step_name>`.
 
 Inputs and outputs in the event are the physical datasets reported by each step. File plugins report the actual paths. Postgres plugins report the target table. Steps that do not override `external_datasets()` fall back to a logical dataset derived from the step's taxonomy fields.
 
@@ -95,7 +96,7 @@ registries:
 
 ## Custom transport
 
-Any extra field in the manifest is forwarded as a keyword argument to `OpenLineageClient`. This lets you configure transports beyond the default HTTP setup.
+Any extra field in the manifest is forwarded as a keyword argument to `OpenLineageClient`. This allows configuring transports beyond the default HTTP setup.
 
 The example below uses Kafka. The `transport` field is passed directly as `transport=` to `OpenLineageClient`:
 

@@ -1,5 +1,4 @@
-from tiozin.api.metadata.job.model import JobManifest
-from tiozin.api.metadata.job.registry import JobRegistry
+from tiozin import JobManifest, JobRegistry
 
 
 class JobRegistryStub(JobRegistry):

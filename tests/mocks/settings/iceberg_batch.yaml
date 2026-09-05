@@ -1,0 +1,27 @@
+registries:
+
+  job:
+    kind: tio_kernel:FileJobRegistry
+    name: my-job-registry-1
+
+  schema:
+    kind: tio_kernel:NoOpSchemaRegistry
+    name: my-schema-registry-1
+
+  secret:
+    kind: tio_kernel:EnvSecretRegistry
+    name: my-secret-registry-1
+    failfast: true
+
+  batch:
+    kind: tio_kernel:IcebergBatchRegistry
+    name: my-batch-registry-1
+    location: "{{ ENV.TIO_TEST_BATCH_LOCATION }}"
+
+  lineage:
+    kind: tio_kernel:NoOpLineageRegistry
+    name: my-lineage-registry-1
+
+  metric:
+    kind: tio_kernel:NoOpMetricRegistry
+    name: my-metric-registry-1

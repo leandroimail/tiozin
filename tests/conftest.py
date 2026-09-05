@@ -2,6 +2,7 @@ import pytest
 
 from tests import config
 from tests.stubs import (
+    BatchRegistryStub,
     InputStub,
     JobRegistryStub,
     JobStub,
@@ -12,19 +13,17 @@ from tests.stubs import (
     SchemaRegistryStub,
     SecretRegistryStub,
     SettingRegistryStub,
-    TransactionRegistryStub,
     TransformStub,
 )
-from tiozin import Context
+from tiozin import Context, SettingsManifest
 from tiozin.api.metadata.bundle import Registries
 from tiozin.api.metadata.setting.model import (
+    BatchRegistryManifest,
     JobRegistryManifest,
     LineageRegistryManifest,
     MetricRegistryManifest,
     SchemaRegistryManifest,
     SecretRegistryManifest,
-    SettingsManifest,
-    TransactionRegistryManifest,
 )
 
 # --------------------------------------------------
@@ -49,9 +48,9 @@ def default_settings_manifest() -> SettingsManifest:
                 name="my-secret-registry-1",
                 failfast=True,
             ),
-            transaction=TransactionRegistryManifest(
-                kind=config.default_transaction_registry,
-                name="my-transaction-registry-1",
+            batch=BatchRegistryManifest(
+                kind=config.default_batch_registry,
+                name="my-batch-registry-1",
             ),
             lineage=LineageRegistryManifest(
                 kind=config.default_lineage_registry,
@@ -145,7 +144,7 @@ def job_stub(
         transforms=[transform_stub],
         outputs=[output_stub],
         **fake_domain,
-    )
+    ).unwrap()
 
 
 @pytest.fixture()
@@ -164,8 +163,8 @@ def schema_registry_stub() -> SchemaRegistryStub:
 
 
 @pytest.fixture()
-def transaction_registry_stub() -> TransactionRegistryStub:
-    return TransactionRegistryStub()
+def batch_registry_stub() -> BatchRegistryStub:
+    return BatchRegistryStub()
 
 
 @pytest.fixture()
@@ -189,12 +188,12 @@ def lineage_registry_stub() -> LineageRegistryStub:
 
 
 @pytest.fixture()
-def job_context(job_stub: JobStub):
+def job_context(job_stub: JobStub, batch_registry_stub: BatchRegistryStub):
     registries = Registries(
         setting=SettingRegistryStub(),
         secret=SecretRegistryStub(),
         schema=SchemaRegistryStub(),
-        transaction=TransactionRegistryStub(),
+        batch=batch_registry_stub,
         job=JobRegistryStub(),
         metric=MetricRegistryStub(),
         lineage=LineageRegistryStub(),

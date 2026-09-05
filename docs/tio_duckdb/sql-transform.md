@@ -18,7 +18,7 @@ transforms:
 
 ## Referencing upstream steps
 
-Because the framework registers every step result as a named view, any input or prior transform is referenceable by its slug directly in SQL:
+Because the framework registers every step result as a named view, any input or prior transform is referenceable by its `name` directly in SQL:
 
 ```yaml
 inputs:
@@ -41,7 +41,7 @@ transforms:
 
 ## The @data alias
 
-`@data` is a shorthand that resolves to the slug of the upstream step at query time. Use it when you want to write a generic transform without hardcoding the upstream step name.
+`@data` is a shorthand that resolves to the name of the upstream step at query time. Use it to write a generic transform without hardcoding the upstream step name.
 
 ```yaml
 transforms:
@@ -58,15 +58,13 @@ transforms:
     # @data resolves to enriched, the previous step
 ```
 
-When a transform receives multiple upstream relations, the aliases map positionally to the inputs received by the `transform` method:
+When a transform receives multiple upstream relations, aliases are assigned positionally:
 
-```python
-def transform(self, data: DuckDBPyRelation, *others: DuckDBPyRelation) -> DuckDBPyRelation:
-    # @data / @data0  →  data       (first upstream step)
-    # @data1          →  others[0]  (second upstream step)
-    # @data2          →  others[1]  (third upstream step)
-    ...
-```
+| Token | Resolves to |
+|---|---|
+| `@data` or `@data0` | first upstream relation |
+| `@data1` | second upstream relation |
+| `@data2` | third upstream relation |
 
 ```yaml
 inputs:
@@ -81,8 +79,6 @@ inputs:
 transforms:
   - kind: DuckdbSqlTransform
     name: joined
-    # @data   →  customers (first input)
-    # @data1  →  orders    (second input)
     query: |-
       SELECT c.name, o.total
       FROM @data c

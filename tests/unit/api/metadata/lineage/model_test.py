@@ -2,8 +2,7 @@ import pendulum
 import pytest
 
 from tests import config
-from tiozin import Dataset, LineageRunEvent
-from tiozin.api.context import Context
+from tiozin import Context, Dataset, LineageRunEvent
 
 # ============================================================================
 # LineageRunEvent.from_context — job identity and fields
@@ -99,9 +98,9 @@ def test_from_context_should_map_governance_tags(job_context: Context):
 
 def test_from_context_should_exclude_governance_tags_when_none(job_context: Context):
     # Arrange
-    job_context.owner = None
-    job_context.maintainer = None
-    job_context.cost_center = None
+    job_context = job_context.model_copy(
+        update={"owner": None, "maintainer": None, "cost_center": None}
+    )
 
     # Act
     result = LineageRunEvent.from_context(job_context, LineageRunEvent.START)
@@ -131,7 +130,7 @@ def test_from_context_should_unset_parent_when_job_context(job_context: Context)
     assert actual == expected
 
 
-def test_from_context_should_use_qualified_slug_as_job_name_when_step_context(
+def test_from_context_should_use_qualified_name_as_job_name_when_step_context(
     input_context: Context,
 ):
     # Act
@@ -143,8 +142,8 @@ def test_from_context_should_use_qualified_slug_as_job_name_when_step_context(
         result.job.name,
     )
     expected = (
-        input_context.namespace,
-        input_context.qualified_slug,
+        "acme.latam.ecommerce.checkout",
+        "test_job.test_input",
     )
     assert actual == expected
 

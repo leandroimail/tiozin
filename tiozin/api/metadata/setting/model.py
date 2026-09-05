@@ -20,6 +20,12 @@ class SettingRegistryManifest(BaseSettings):
         env_ignore_empty=True,
     )
 
+    @classmethod
+    def __produces__(cls):
+        from .base import SettingRegistry
+
+        return SettingRegistry
+
     # Identity
     kind: str = Field(config.default_setting_registry, description=docs.KIND)
     name: str | None = Field(NULLABLE, description=docs.REGISTRY_NAME)
@@ -40,6 +46,12 @@ class JobRegistryManifest(BaseSettings):
         env_ignore_empty=True,
     )
 
+    @classmethod
+    def __produces__(cls):
+        from ..job.base import JobRegistry
+
+        return JobRegistry
+
     # Identity
     kind: str = Field(config.default_job_registry, description=docs.KIND)
     name: str | None = Field(NULLABLE, description=docs.REGISTRY_NAME)
@@ -59,6 +71,12 @@ class SchemaRegistryManifest(BaseSettings):
         str_strip_whitespace=True,
         env_ignore_empty=True,
     )
+
+    @classmethod
+    def __produces__(cls):
+        from ..schema.base import SchemaRegistry
+
+        return SchemaRegistry
 
     # Identity
     kind: str = Field(config.default_schema_registry, description=docs.KIND)
@@ -86,6 +104,12 @@ class SecretRegistryManifest(BaseSettings):
         env_ignore_empty=True,
     )
 
+    @classmethod
+    def __produces__(cls):
+        from ..secret.base import SecretRegistry
+
+        return SecretRegistry
+
     # Identity
     kind: str = Field(config.default_secret_registry, description=docs.KIND)
     name: str | None = Field(NULLABLE, description=docs.REGISTRY_NAME)
@@ -98,16 +122,22 @@ class SecretRegistryManifest(BaseSettings):
     failfast: bool | None = Field(NULLABLE, description=docs.REGISTRY_FAILFAST)
 
 
-class TransactionRegistryManifest(BaseSettings):
+class BatchRegistryManifest(BaseSettings):
     model_config = SettingsConfigDict(
-        env_prefix="TIO_TRANSACTION_REGISTRY_",
+        env_prefix="TIO_BATCH_REGISTRY_",
         extra="allow",
         str_strip_whitespace=True,
         env_ignore_empty=True,
     )
 
+    @classmethod
+    def __produces__(cls):
+        from ..batch.base import BatchRegistry
+
+        return BatchRegistry
+
     # Identity
-    kind: str = Field(config.default_transaction_registry, description=docs.KIND)
+    kind: str = Field(config.default_batch_registry, description=docs.KIND)
     name: str | None = Field(NULLABLE, description=docs.REGISTRY_NAME)
     description: str | None = Field(NULLABLE, description=docs.REGISTRY_DESCRIPTION)
     # Properties
@@ -116,6 +146,8 @@ class TransactionRegistryManifest(BaseSettings):
     readonly: bool | None = Field(NULLABLE, description=docs.REGISTRY_READONLY)
     cache: bool | None = Field(NULLABLE, description=docs.REGISTRY_CACHE)
     failfast: bool | None = Field(NULLABLE, description=docs.REGISTRY_FAILFAST)
+    # Batch Properties
+    retries: int | None = Field(NULLABLE, description=docs.BATCH_REGISTRY_RETRIES)
 
 
 class LineageRegistryManifest(BaseSettings):
@@ -125,6 +157,12 @@ class LineageRegistryManifest(BaseSettings):
         str_strip_whitespace=True,
         env_ignore_empty=True,
     )
+
+    @classmethod
+    def __produces__(cls):
+        from ..lineage.base import LineageRegistry
+
+        return LineageRegistry
 
     # Identity
     kind: str = Field(config.default_lineage_registry, description=docs.KIND)
@@ -147,6 +185,12 @@ class MetricRegistryManifest(BaseSettings):
         str_strip_whitespace=True,
         env_ignore_empty=True,
     )
+
+    @classmethod
+    def __produces__(cls):
+        from ..metric.base import MetricRegistry
+
+        return MetricRegistry
 
     # Identity
     kind: str = Field(config.default_metric_registry, description=docs.KIND)
@@ -178,9 +222,26 @@ class Registries(BaseSettings):
     job: JobRegistryManifest = Field(default_factory=JobRegistryManifest)
     schema: SchemaRegistryManifest = Field(default_factory=SchemaRegistryManifest)
     secret: SecretRegistryManifest = Field(default_factory=SecretRegistryManifest)
-    transaction: TransactionRegistryManifest = Field(default_factory=TransactionRegistryManifest)
+    batch: BatchRegistryManifest = Field(default_factory=BatchRegistryManifest)
     lineage: LineageRegistryManifest = Field(default_factory=LineageRegistryManifest)
     metric: MetricRegistryManifest = Field(default_factory=MetricRegistryManifest)
+
+
+class RuntimeDefault(BaseSettings):
+    """
+    Default argument values for a specific plugin kind.
+
+    Applied by TiozinRegistry when loading the matching plugin, filling in
+    arguments not provided at the call site.
+    """
+
+    model_config = SettingsConfigDict(
+        extra="allow",
+        str_strip_whitespace=True,
+        env_ignore_empty=True,
+    )
+
+    kind: str
 
 
 class SettingsManifest(Manifest):
@@ -193,3 +254,4 @@ class SettingsManifest(Manifest):
 
     kind: Literal["Settings"] = "Settings"
     registries: Registries = Field(default_factory=Registries)
+    runtime_defaults: list[RuntimeDefault] = Field(default_factory=list)

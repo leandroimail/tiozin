@@ -1,6 +1,6 @@
 # Working with Registries
 
-Registries are a type of Tiozin. Tiozin discovers them by class name via Python `entry_points`, just like Inputs, Transforms, and Outputs. Unlike step components, registries start before the first job runs and stop when the app shuts down.
+Registries are a type of Tiozin. Tiozin discovers them by class name via Python `entry_points`, the same way it discovers Inputs, Transforms, and Outputs. Unlike step components, registries start before the first job runs and stop when the app shuts down.
 
 ## Implementing a Registry
 
@@ -8,7 +8,7 @@ Extend the appropriate registry class and implement `get()` and `register()`.
 
 ```python
 import boto3
-from tiozin import SecretRegistry
+from tiozin import Secret, SecretRegistry
 
 
 class AWSSecretRegistry(SecretRegistry):
@@ -16,9 +16,9 @@ class AWSSecretRegistry(SecretRegistry):
         super().__init__(location=location, **options)
         self._client = boto3.client("secretsmanager", region_name=region, endpoint_url=location)
 
-    def get(self, identifier: str, version: str = None) -> str:
+    def get(self, identifier: str) -> Secret:
         try:
-            return self._client.get_secret_value(SecretId=identifier)["SecretString"]
+            return Secret(self._client.get_secret_value(SecretId=identifier)["SecretString"])
         except self._client.exceptions.ResourceNotFoundException:
             return None
 
@@ -26,13 +26,13 @@ class AWSSecretRegistry(SecretRegistry):
         self._client.put_secret_value(SecretId=identifier, SecretString=value)
 ```
 
-Tiozin raises `SecretNotFoundError` automatically if `get()` returns `None`.
+Tiozin raises `SecretNotFoundError` if `get()` returns `None` and the registry has `failfast=True` (the default). With `failfast=False`, it logs a warning and returns `None`.
 
 Once implemented, register your registry as a Tiozin via Python `entry_points`. See [Creating a Provider Family](families.md).
 
 ## Accessing Registries from Plugins
 
-Every plugin (Input, Transform, Output) runs inside a job execution. During that execution, Tiozin makes all configured registries available through `self.context.registries`. This gives your plugin direct access to secrets, schemas, transactions, and the other infrastructure services your job depends on, without passing anything through the constructor.
+Every plugin (Input, Transform, Output) runs inside a job execution. During that execution, Tiozin makes all configured registries available through `self.context.registries`. This gives your plugin direct access to secrets, schemas, batches, and the other infrastructure services your job depends on, without passing anything through the constructor.
 
 ### The basics
 
@@ -57,6 +57,7 @@ class MyInput(Input[list]):
 | `registries.setting` | `SettingRegistry` | Configuration values |
 | `registries.secret` | `SecretRegistry` | Credentials and secrets |
 | `registries.schema` | `SchemaRegistry` | Data schemas |
+| `registries.batch` | `BatchRegistry` | Batches and backlogs |
 | `registries.job` | `JobRegistry` | Job manifests |
 | `registries.metric` | `MetricRegistry` | Execution metrics |
 | `registries.lineage` | `LineageRegistry` | Lineage events |
@@ -118,4 +119,4 @@ registries:
     region: us-east-1
 ```
 
-See [Settings Reference](../settings.md) for the full list of registry slots and configuration options.
+See [Settings Guide](../settings/index.md) for the full list of registry slots and configuration options.

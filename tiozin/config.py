@@ -44,12 +44,18 @@ tiozin_family_prefixes = ["tio_", "tia_"]
 tiozin_family_unknown = "tio_unknown"
 
 # ===============================================
+#           Framework Defaults
+# ===============================================
+default_backlog_policy = env.TIO_DEFAULT_BACKLOG_POLICY
+default_max_batches_per_run = env.TIO_DEFAULT_MAX_BATCHES_PER_RUN
+
+# ===============================================
 #           Registry Defaults
 # ===============================================
 registry_default_timeout = 3
 registry_default_readonly = False
 registry_default_cache = False
-registry_default_failfast = False
+registry_default_failfast = True
 
 default_job_registry = "tio_kernel:FileJobRegistry"
 default_setting_registry = "tio_kernel:FileSettingRegistry"
@@ -65,7 +71,11 @@ default_schema_subject_template = (
 default_lineage_registry = "tio_kernel:NoOpLineageRegistry"
 default_lineage_emit_level = "JOB"
 
-default_transaction_registry = "tio_kernel:NoOpTransactionRegistry"
+default_batch_registry = "tio_kernel:NoOpBatchRegistry"
+default_batch_retries = 3
+default_batch_board_limit = 100
+default_batch_board_since_days = 7
+
 default_metric_registry = "tio_kernel:NoOpMetricRegistry"
 
 # ===============================================

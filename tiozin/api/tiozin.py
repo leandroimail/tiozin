@@ -6,7 +6,7 @@ from typing import TYPE_CHECKING, Any, ClassVar
 from tiozin.api.loggable import Loggable
 from tiozin.compose import TioProxyMeta, classproperty
 from tiozin.compose.reflection import detect_family_name, detect_tiozin_role
-from tiozin.utils import slugify
+from tiozin.utils import current_context, slugify
 
 if TYPE_CHECKING:
     from .context import Context
@@ -19,6 +19,9 @@ class Tiozin(Loggable, metaclass=TioProxyMeta):
     Provides metadata and discovery capabilities for Tiozin plugins that are
     dynamically loaded by the framework. Used by Jobs, Inputs, Transforms,
     Outputs, Runners, and Registries.
+
+    Every plugin has a `name`, normalized into an underscore-separated slug.
+    It falls back to the plugin kind when not provided.
     """
 
     @dataclass(frozen=True)
@@ -40,8 +43,8 @@ class Tiozin(Loggable, metaclass=TioProxyMeta):
         **options,
     ) -> None:
         self.kind = self.tiozin_name
-        self.name = name or self.kind
-        self.slug = slugify(self.name)
+        self.display_name = name or self.kind
+        self.name = slugify(self.display_name)
         self.description = description
         self.options = options
 
@@ -103,11 +106,9 @@ class Tiozin(Loggable, metaclass=TioProxyMeta):
         Raises:
             TiozinUnexpectedError if no execution scope is active.
         """
-        from .context import Context
+        return current_context()
 
-        return Context.current()
-
-    def setup(self, *args, **kwargs) -> None:
+    def setup(self) -> None:
         """
         Optional initialization hook.
 
@@ -117,7 +118,7 @@ class Tiozin(Loggable, metaclass=TioProxyMeta):
         """
         return None
 
-    def teardown(self, *args, **kwargs) -> None:
+    def teardown(self) -> None:
         """
         Optional cleanup hook.
 
@@ -151,6 +152,30 @@ class Tiozin(Loggable, metaclass=TioProxyMeta):
             result[key] = value
 
         return result
+
+    @classmethod
+    def is_registry(cls) -> bool:
+        return cls.tiozin_role == "Registry"
+
+    @classmethod
+    def is_job(cls) -> bool:
+        return cls.tiozin_role == "Job"
+
+    @classmethod
+    def is_runner(cls) -> bool:
+        return cls.tiozin_role == "Runner"
+
+    @classmethod
+    def is_input(cls) -> bool:
+        return cls.tiozin_role == "Input"
+
+    @classmethod
+    def is_transform(cls) -> bool:
+        return cls.tiozin_role == "Transform"
+
+    @classmethod
+    def is_output(cls) -> bool:
+        return cls.tiozin_role == "Output"
 
     def __str__(self) -> str:
         """Returns a simple string representation of the resource."""

@@ -17,9 +17,9 @@ registries:
     kind: NoOpSecretRegistry
     name: my-secret-registry-2
 
-  transaction:
-    kind: NoOpTransactionRegistry
-    name: my-transaction-registry-2
+  batch:
+    kind: NoOpBatchRegistry
+    name: my-batch-registry-2
 
   lineage:
     kind: NoOpLineageRegistry

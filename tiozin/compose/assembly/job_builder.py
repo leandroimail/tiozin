@@ -1,18 +1,26 @@
 from typing import Any, Self, TypeAlias
 
-from tiozin import logs
-from tiozin.api import EtlStep, Input, Job, JobManifest, Output, Runner, Tiozin, Transform
-from tiozin.api.metadata.job.model import (
+from tiozin import (
+    EtlStep,
+    Input,
     InputManifest,
+    Job,
+    JobManifest,
+    Output,
     OutputManifest,
+    Runner,
     RunnerManifest,
+    Tiozin,
+    Transform,
     TransformManifest,
+    logs,
 )
+from tiozin.api import BacklogPolicy, Cadence
 from tiozin.exceptions import RequiredArgumentError, TiozinInputError, TiozinInternalError
-from tiozin.utils.helpers import trim
+from tiozin.utils import trim
 
 from ..reflection import try_get_public_setter
-from .tiozin_factory import tiozin_factory
+from .tiozin_registry import tiozin_registry
 
 InputDefinition: TypeAlias = dict[str, Any] | InputManifest | Input
 OutputDefinition: TypeAlias = dict[str, Any] | OutputManifest | Output
@@ -52,6 +60,11 @@ class JobBuilder:
         self._cost_center: str | None = None
         self._labels: dict[str, str] = {}
 
+        # Execution
+        self._cadence: Cadence | None = None
+        self._backlog_policy: BacklogPolicy | None = None
+        self._max_batches_per_run: int | None = None
+
         # Runtime ETL
         self._runner: RunnerManifest | Runner | None = None
         self._inputs: list[InputManifest | Input] = []
@@ -83,6 +96,18 @@ class JobBuilder:
 
     def with_cost_center(self, cost_center: str) -> Self:
         self._cost_center = trim(cost_center)
+        return self
+
+    def with_cadence(self, cadence: Cadence) -> Self:
+        self._cadence = Cadence(cadence) if cadence else None
+        return self
+
+    def with_backlog_policy(self, backlog_policy: BacklogPolicy) -> Self:
+        self._backlog_policy = BacklogPolicy(backlog_policy) if backlog_policy else None
+        return self
+
+    def with_max_batches_per_run(self, max_batches_per_run: int) -> Self:
+        self._max_batches_per_run = max_batches_per_run
         return self
 
     def with_label(self, key: str, value: str) -> Self:
@@ -194,7 +219,7 @@ class JobBuilder:
         return self
 
     def _build_step(
-        self, manifest: TransformManifest | OutputManifest | InputManifest | Tiozin
+        self, manifest: InputManifest | TransformManifest | OutputManifest | Tiozin
     ) -> EtlStep:
         manifest.org = manifest.org or self._org
         manifest.region = manifest.region or self._region
@@ -203,15 +228,15 @@ class JobBuilder:
         manifest.layer = manifest.layer or self._layer
         manifest.product = manifest.product or self._product
         manifest.model = manifest.model or self._model
-        return tiozin_factory.load_manifest(manifest)
+        return tiozin_registry.load_manifest(manifest)
 
     def build(self) -> Job:
         if self._built:
             raise TiozinInternalError("The builder can only be used once")
 
-        job = tiozin_factory.safe_load(
-            tiozin_role=Job,
-            # identity
+        job = tiozin_registry.load(
+            role=Job,
+            # Identity
             kind=self._kind,
             name=self._name,
             description=self._description,
@@ -228,8 +253,12 @@ class JobBuilder:
             layer=self._layer,
             product=self._product,
             model=self._model,
+            # Execution
+            cadence=self._cadence,
+            backlog_policy=self._backlog_policy,
+            max_batches_per_run=self._max_batches_per_run,
             # Pipeline
-            runner=tiozin_factory.load_manifest(self._runner),
+            runner=tiozin_registry.load_manifest(self._runner),
             inputs=[self._build_step(m) for m in self._inputs],
             transforms=[self._build_step(m) for m in self._transforms],
             outputs=[self._build_step(m) for m in self._outputs],

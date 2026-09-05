@@ -7,7 +7,7 @@ registries:
     timeout: 5
     readonly: false
     cache: false
-    failfast: false
+    failfast: true
 
   secret:
     kind: EnvSecretRegistry
@@ -15,7 +15,7 @@ registries:
     timeout: 5
     readonly: false
     cache: false
-    failfast: false
+    failfast: true
 
   schema:
     kind: FileSchemaRegistry
@@ -39,14 +39,15 @@ registries:
     failfast: false
     emit_level: job
 
-  transaction:
-    kind: NoOpTransactionRegistry
-    description: Transaction registry for job execution control
+  batch:
+    kind: NoOpBatchRegistry
+    description: Batch registry for job execution control
     location: "postgresql://postgres:{{ENV.PGPASSWORD|default('postgres')}}@localhost:5432/postgres"
     timeout: 5
     readonly: false
     cache: false
-    failfast: false
+    failfast: true
+    retries: 3
 
   metric:
     kind: NoOpMetricRegistry
@@ -56,3 +57,49 @@ registries:
     readonly: false
     cache: false
     failfast: false
+
+runtime_defaults:
+
+  - kind: SparkRunner
+    streaming: false
+    log_level: "{{ ENV.LOG_LEVEL }}"
+
+  - kind: SparkFileInput
+    format: parquet
+    schema_subject: auto
+
+  - kind: SparkFileOutput
+    format: parquet
+    mode: append
+    schema_subject: auto
+
+  - kind: SparkWordCountTransform
+    content_field: value
+    lowercase: true
+
+  - kind: DuckdbRunner
+    streaming: false
+    read_only: false
+
+  - kind: DuckdbFileInput
+    format: parquet
+    schema_subject: auto
+
+  - kind: DuckdbFileOutput
+    format: parquet
+    mode: append
+    schema_subject: auto
+
+  - kind: DuckdbWordCountTransform
+    content_field: value
+    lowercase: true
+
+  - kind: DuckdbPostgresOutput
+    mode: merge
+    primary_key: id
+    schema: public
+    database: postgres
+    port: 5432
+    user: "{{ ENV.PGUSER | default('postgres') }}"
+    password: "{{ ENV.PGPASSWORD | default('postgres') }}"
+    schema_subject: auto

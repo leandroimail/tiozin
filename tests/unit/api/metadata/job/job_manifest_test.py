@@ -3,13 +3,14 @@ from typing import Any
 
 import pytest
 
-from tiozin.api.metadata.job.model import (
+from tiozin import (
     InputManifest,
     JobManifest,
     OutputManifest,
     RunnerManifest,
     TransformManifest,
 )
+from tiozin.api import Cadence
 from tiozin.exceptions import ModelError
 
 # ============================================================================
@@ -297,6 +298,120 @@ def test_manifest_should_reject_job_with_invalid_field_types(field_name, invalid
 
 
 # ============================================================================
+# JobManifest.cadence tests
+# ============================================================================
+
+
+def test_manifest_should_default_cadence_to_none_when_not_provided():
+    # Arrange
+    data = dict(
+        kind="Job",
+        name="test_job",
+        org="tiozin",
+        region="latam",
+        domain="quality",
+        subdomain="pipeline",
+        layer="test",
+        product="test_cases",
+        model="some_case",
+        runner={"kind": "TestRunner"},
+        inputs=[{"kind": "TestInput", "name": "reader"}],
+    )
+
+    # Act
+    manifest = JobManifest(**data)
+
+    # Assert
+    actual = manifest.cadence
+    expected = None
+    assert actual == expected
+
+
+def test_manifest_should_coerce_cadence_from_string():
+    # Arrange
+    data = dict(
+        kind="Job",
+        name="test_job",
+        org="tiozin",
+        region="latam",
+        domain="quality",
+        subdomain="pipeline",
+        layer="test",
+        product="test_cases",
+        model="some_case",
+        cadence="daily",
+        runner={"kind": "TestRunner"},
+        inputs=[{"kind": "TestInput", "name": "reader"}],
+    )
+
+    # Act
+    manifest = JobManifest(**data)
+
+    # Assert
+    actual = manifest.cadence
+    expected = Cadence.DAILY
+    assert actual == expected
+
+
+def test_manifest_should_reject_invalid_cadence():
+    # Arrange
+    data = dict(
+        kind="Job",
+        name="test_job",
+        org="tiozin",
+        region="latam",
+        domain="quality",
+        subdomain="pipeline",
+        layer="test",
+        product="test_cases",
+        model="some_case",
+        cadence="xxxx",
+        runner={"kind": "TestRunner"},
+        inputs=[{"kind": "TestInput", "name": "reader"}],
+    )
+
+    # Act
+    with pytest.raises(ModelError):
+        JobManifest(**data)
+
+
+# ============================================================================
+
+
+def test_to_resource_dict_should_return_resource_fields():
+    # Arrange
+    manifest = JobManifest(
+        kind="Job",
+        name="test_job",
+        org="tiozin",
+        region="latam",
+        domain="quality",
+        subdomain="pipeline",
+        layer="test",
+        product="test_cases",
+        model="some_case",
+        runner=RunnerManifest(kind="TestRunner"),
+        inputs=[InputManifest(kind="TestInput", name="reader")],
+    )
+
+    # Act
+    resource = manifest.to_resource_dict()
+
+    # Assert
+    actual = resource
+    expected = {
+        "org": "tiozin",
+        "region": "latam",
+        "domain": "quality",
+        "subdomain": "pipeline",
+        "layer": "test",
+        "product": "test_cases",
+        "model": "some_case",
+    }
+    assert actual == expected
+
+
+# ============================================================================
 # JobManifest.to_yaml() tests
 # ============================================================================
 
@@ -326,7 +441,6 @@ def test_to_yaml_should_serialize_manifest_to_yaml_string():
     actual = yaml_output
     expected = dedent("""
         kind: Job
-        name: test_job
         org: tiozin
         region: latam
         domain: quality
@@ -334,6 +448,7 @@ def test_to_yaml_should_serialize_manifest_to_yaml_string():
         layer: test
         product: test_cases
         model: some_case
+        name: test_job
         runner:
           kind: TestRunner
         inputs:
@@ -409,7 +524,6 @@ def test_to_json_should_serialize_manifest_to_json_string():
     expected = dedent("""
     {
       "kind": "Job",
-      "name": "test_job",
       "org": "tiozin",
       "region": "latam",
       "domain": "quality",
@@ -417,6 +531,7 @@ def test_to_json_should_serialize_manifest_to_json_string():
       "layer": "test",
       "product": "test_cases",
       "model": "some_case",
+      "name": "test_job",
       "runner": {
         "kind": "TestRunner"
       },

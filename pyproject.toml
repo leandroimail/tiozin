@@ -1,6 +1,6 @@
 [project]
 name = "tiozin"
-version = "3.0.0"
+version = "4.0.0"
 description = "Tiozin, your friendly ETL framework"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -20,26 +20,35 @@ classifiers = [
 ]
 
 dependencies = [
+  # Structural — framework won't work without these
   "pydantic ~=2.12",
   "pydantic-settings ~=2.13.1",
   "environs ~=14.3",
   "single-source ~=0.4",
   "structlog ~=25.5",
-  "uuid-utils ~=0.12",
-  "typer ~=0.20",
-  "ruamel-yaml ~=0.18",
-  "wrapt ~=2.0.1",
   "jinja2 ~=3.1.6",
+  "ruamel-yaml ~=0.18",
   "pendulum ~=3.1.0",
-  "python-slugify ~=8.0.4",
-  "openlineage-python ~=1.45.0",
+  "wrapt ~=2.0.1",
   "fsspec[s3,gcs,adl,sftp] ~=2026.2.0",
-  # NOTE: Temporary dependencies (to be removed)
-  # Required to reuse schema converters, but most converters are bugged
+  "openlineage-python ~=1.45.0",
+  # Utilities — small helpers with focused roles
+  "typer ~=0.20",
+  "uuid-utils ~=0.12",
+  "python-slugify ~=8.0.4",
+  "inflection ~=0.5.1",
+  "python-rapidjson ~=1.23",
+  "python-benedict ~=0.38.0",
+  # Temporary — to be removed once schema converters are rewritten
   "datacontract-cli ~=0.11.7",
 ]
 
 [project.optional-dependencies]
+tio_kernel = [
+  "pyiceberg[pyarrow,sql-sqlite] >=0.7.0,<1.0.0",
+  "boto3 ~=1.38",
+  "google-cloud-secret-manager ~=2.23",
+]
 tio_spark = [
   "pyspark >=3.5.0,<4.0.0",
   # NOTE: Temporary dependencies (to be removed)
@@ -49,13 +58,18 @@ tio_spark = [
 tio_duckdb = [
   "duckdb>=1.4.4,<2.0.0",
 ]
+aws = [
+  "boto3 ~=1.38",
+]
+gcp = [
+  "google-cloud-secret-manager ~=2.23",
+]
 
 [dependency-groups]
 dev = [
   { include-group = "lint" },
   { include-group = "test" },
 ]
-
 test = [
   "pytest ==8.4.2",
   "pytest-cov ==7.0.0",
@@ -66,12 +80,12 @@ test = [
   "pandas ==2.3.3",
   "pyarrow ==23.0.0",
   "numpy ==1.26.4",
-  "tiozin[tio_spark,tio_duckdb]",
+  "tiozin[tio_spark,tio_duckdb,tio_kernel]",
 ]
-
 lint = [
   "ruff ==0.14.10",
   "pre-commit ==4.3.0",
+  "pyarrow-stubs>=20.0.0.20260625",
 ]
 
 [project.scripts]
@@ -89,6 +103,7 @@ Issues = "https://github.com/fdmorison/tiozin/issues"
 
 [tool.uv]
 required-version = ">=0.8.1"
+
 
 [[tool.uv.index]]
 name = "pypi"
@@ -117,7 +132,7 @@ line-length = 100
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "B", "UP"]
-ignore = ["B008", "B904", "B021"]
+ignore = ["B008", "B904", "B021", "B017"]
 
 [tool.ruff.lint.pycodestyle]
 max-doc-length = 100

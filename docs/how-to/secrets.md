@@ -1,10 +1,16 @@
 # How to Use Secrets in Jobs
 
-Keep credentials out of your job files by reading them from a secret registry at runtime. Tiozin masks secret values in all logs and reprs, so they never appear in output even when embedded in connection strings.
+This guide covers keeping credentials out of job files by reading them from a secret registry at runtime.
+
+It starts with the environment-backed registry and the `{{ SECRET.name }}` reference in a job field, then covers reading secrets from plugin code, how masking keeps values out of logs, loading a local `.env` file during development, and writing a registry for a vault or cloud secret manager.
+
+Reading time: about 3 minutes.
+
+[Registries](../concepts/registries.md) describes what a registry is and how one is declared in `tiozin.yaml`, and this guide assumes it.
 
 ## The basics
 
-`EnvSecretRegistry` is the default secret registry. It reads secrets from environment variables and works out of the box — you do not need to declare it in `tiozin.yaml`. If you want to be explicit:
+`EnvSecretRegistry` is the default secret registry. It reads secrets from environment variables and works out of the box. Declaring it in `tiozin.yaml` is optional. To be explicit:
 
 ```yaml
 # tiozin.yaml
@@ -13,7 +19,7 @@ registries:
     kind: tio_kernel:EnvSecretRegistry
 ```
 
-Set the secret in your environment:
+Set the secret in the environment:
 
 ```bash
 export DB_PASSWORD=supersecret
@@ -30,8 +36,8 @@ runner:
 
 Two syntaxes are supported:
 
-- `{{ SECRET.NAME }}` — for simple identifiers like environment variable names
-- `{{ SECRET["path/name"] }}` — for identifiers that contain slashes, such as Vault paths
+- `{{ SECRET.NAME }}`: for simple identifiers like environment variable names
+- `{{ SECRET["path/name"] }}`: for identifiers that contain slashes, such as Vault paths
 
 Both look up the identifier in the registry at job startup, wrap the value in a `Secret`, and substitute it into the string. The surrounding string also becomes a `Secret`, so the full connection URL is masked in logs.
 
@@ -50,10 +56,10 @@ class PostgresInput(Input[list]):
         return conn.execute(self.query).fetchall()
 ```
 
-`get()` raises `SecretNotFoundError` if the variable is not set. Use `try_get()` when the secret is optional:
+By default (`failfast: true`), `get()` raises `SecretNotFoundError` when the secret is not found. With `failfast: false`, it returns `None` instead. When the secret is optional, set `failfast: false` and check the return value:
 
 ```python
-api_token = self.context.registries.secret.try_get("API_TOKEN")
+api_token = self.context.registries.secret.get("API_TOKEN")
 if api_token:
     headers["Authorization"] = f"Bearer {api_token}"
 ```
@@ -62,7 +68,7 @@ if api_token:
 
 `Secret` is a `str` subtype. It is accepted anywhere a plain string is expected: Jinja templates, Pydantic models, connection libraries. No explicit conversion needed.
 
-When you concatenate a `Secret` with a plain string, the result is a new `Secret` where only the sensitive segment is masked:
+When a `Secret` is concatenated with a plain string, the result is a new `Secret` where only the sensitive segment is masked:
 
 ```python
 secret = Secret("mypassword")
@@ -94,13 +100,13 @@ from tiozin import SecretRegistry, Secret
 
 
 class VaultSecretRegistry(SecretRegistry):
-    def get(self, identifier: str, version: str | None = None) -> Secret | None:
+    def get(self, identifier: str) -> Secret | None:
         value = vault_client.read_secret(identifier)
         if value is None:
             return None
         return Secret(value)
 
-    def register(self, identifier: str, value: Secret | None = None) -> None:
+    def register(self, identifier: str, value: Secret) -> None:
         vault_client.write_secret(identifier, str(value))
 ```
 
@@ -108,13 +114,13 @@ To use it, the registry must belong to a registered Tiozin Family. See [Creating
 
 ## All parameters
 
-`EnvSecretRegistry` has no required parameters beyond the common registry fields:
+`EnvSecretRegistry` accepts the common registry fields and works out of the box with their defaults:
 
-| Property | Default | Description |
+| Property | Description | Example output |
 |---|---|---|
-| `kind` | `tio_kernel:EnvSecretRegistry` | Plugin class name |
-| `readonly` | `false` | Reject write operations |
-| `cache` | `false` | Cache retrieved secrets in memory |
-| `failfast` | `false` | Raise an error when the secret is not found; returns `null` when `false` |
-| `name` | | Display name for this registry instance |
-| `description` | | Human-readable description |
+| `kind` | Plugin class name | `tio_kernel:EnvSecretRegistry` |
+| `readonly` | Reject write operations | `false` |
+| `cache` | Cache retrieved secrets in memory | `false` |
+| `failfast` | When `true`, raises when the secret is not found; when `false`, returns `None` | `true` |
+| `name` | Display name for this registry instance | |
+| `description` | Human-readable description | |
