@@ -20,34 +20,40 @@ permissions:
 
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Setup environment
-        uses: fdmorison/tiozin/.github/actions/setup-env@main
+        uses: ./.github/actions/setup-env
 
       - name: Build Package
         run: make build
 
       - name: Upload Artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/
 
   release:
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     outputs:
       released: ${{ steps.rp.outputs.release_created }}
       tag: ${{ steps.rp.outputs.tag_name }}
     steps:
-      - name: Setup environment
-        uses: fdmorison/tiozin/.github/actions/setup-env@main
+      - name: Checkout
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
+      - name: Setup environment
+        uses: ./.github/actions/setup-env
+
       - name: Release Please (draft)
-        uses: googleapis/release-please-action@v4
+        uses: googleapis/release-please-action@v5
         id: rp
         with:
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
@@ -57,19 +63,22 @@ jobs:
   deploy:
     needs: [build, release]
     if: needs.release.outputs.released == 'true'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
       - name: Setup environment
-        uses: fdmorison/tiozin/.github/actions/setup-env@main
+        uses: ./.github/actions/setup-env
 
       - name: Download Artifacts
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist/
 
       - name: Upload Release Assets
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.release.outputs.tag }}
           files: dist/*

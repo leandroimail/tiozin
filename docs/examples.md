@@ -2,6 +2,16 @@
 
 All examples live under [`examples/jobs/`](../examples/jobs/) in the repository. Each is a self-contained job manifest runnable directly with `tiozin run`.
 
+## Installing the Families
+
+The `dummy.yaml` job runs on `tio_kernel` alone, which ships with Tiozin. The Spark and DuckDB jobs run on the reference families [tio_spark](https://github.com/fdmorison/tio_spark) and [tio_duckdb](https://github.com/fdmorison/tio_duckdb). Install both before running them:
+
+```bash
+pip install "tio_spark[pyspark35]" tio_duckdb
+```
+
+The Iceberg jobs load `iceberg-spark-runtime-3.5_2.12`, the [Iceberg runtime](https://iceberg.apache.org/multi-engine-support/) built for Spark 3.5, so they need `tio_spark` with the `pyspark35` extra.
+
 ## How the folder structure works
 
 The `examples/jobs/` tree is also a reference for how to organize jobs in a real repository. Jobs are grouped by engine and then by data product, and each job within a product gets its own YAML file named after its layer or purpose:
@@ -94,9 +104,15 @@ A realistic multi-job data pipeline using the complete works of Shakespeare as t
 
 ## Iceberg
 
-**[`spark/iceberg/example_iceberg_job.yaml`](../examples/jobs/spark/iceberg/example_iceberg_job.yaml)**
+Three Spark jobs that read and write [Apache Iceberg](https://iceberg.apache.org/) tables. All of them use [`SparkIcebergRunner`](https://github.com/fdmorison/tio_spark/blob/main/docs/iceberg-runner.md) with a `hadoop` catalog named `example`, a warehouse at `.output/iceberg`, and `iceberg-spark-runtime-3.5_2.12:1.7.1` in `jars_packages`.
 
-Minimal Spark + Iceberg pipeline using AWS Glue as the catalog. Shows `SparkIcebergRunner` configuration: `catalog_name`, `catalog_type`, and the `jars_packages` needed for the Iceberg AWS bundle.
+| File | What it shows |
+|---|---|
+| [`spark/iceberg/ingestion_customers_job.yaml`](../examples/jobs/spark/iceberg/ingestion_customers_job.yaml) | CSV ingestion with `SparkFileInput`, written to `example.ecommerce_raw.storefront_customers` with `SparkTableOutput`, `mode: merge`, `merge_keys: id`, and `merge_exclude_fields: [created_at, _raw_created_at]`, partitioned by `days(created_at)` |
+| [`spark/iceberg/ingestion_orders_job.yaml`](../examples/jobs/spark/iceberg/ingestion_orders_job.yaml) | Same ingestion pattern for orders, written to `example.ecommerce_raw.storefront_orders` with `mode: merge`, `merge_keys: id`, and `merge_exclude_fields: [created_at, _raw_created_at]`, partitioned by `days(created_at)` |
+| [`spark/iceberg/refined_orders_job.yaml`](../examples/jobs/spark/iceberg/refined_orders_job.yaml) | Both raw tables read with `SparkTableInput`, joined and filtered in SQL, and written to `example.ecommerce_refined.storefront_high_value_orders` with `mode: truncate`, partitioned by `days(created_at)` |
+
+Run both ingestion jobs before `refined_orders_job.yaml`, which reads the tables they write.
 
 ## DuckDB + PostgreSQL
 

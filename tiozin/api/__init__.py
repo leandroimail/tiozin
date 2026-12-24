@@ -29,7 +29,7 @@ from .metadata.job.model import (
 from .metadata.lineage.model import LineageDataset, LineageEvent, LineageRunEvent
 from .metadata.secret.model import Secret
 from .metadata.setting.model import SettingsManifest
-from .metadata.schema.model import Schema
+from .metadata.schema.model import Schema, SchemaProperty
 from .metadata.batch.enums import BacklogPolicy, BatchStatus
 from .metadata.batch.model import Batch
 
@@ -50,6 +50,7 @@ from .runtime.transform.base import Transform, CoTransform
 from .runtime.output.base import Output
 from .runtime.job.base import Job
 from .runtime.dataset import Dataset, Datasets
+from .runtime.metrics import OutputMetrics
 
 # Type aliases
 EtlStep: TypeAlias = Transform | Input | Output
@@ -77,6 +78,7 @@ __all__ = [
     "Secret",
     "SettingsManifest",
     "Schema",
+    "SchemaProperty",
     "Batch",
     "BatchStatus",
     # Registries
@@ -92,6 +94,7 @@ __all__ = [
     "Input",
     "Job",
     "Output",
+    "OutputMetrics",
     "Runner",
     "Transform",
     "CoTransform",

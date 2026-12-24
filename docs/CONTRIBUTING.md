@@ -26,7 +26,7 @@ The project ships [Claude Code](https://claude.ai/code) agents and skills that e
 **Packages**
 
 - `tiozin/api/` holds the core abstractions (base classes, contracts, context types).
-- `tiozin/family/` holds the built-in provider families: `tio_kernel`, `tio_spark`, `tio_duckdb`.
+- `tiozin/family/` holds `tio_kernel`, the built-in provider family. The reference families [tio_spark](https://github.com/fdmorison/tio_spark) and [tio_duckdb](https://github.com/fdmorison/tio_duckdb) live in their own repositories.
 - `tiozin/compose/` holds code that assembles jobs from definitions.
 - `tests/` holds unit and integration tests mirroring the package layout.
 
@@ -46,10 +46,10 @@ The project ships [Claude Code](https://claude.ai/code) agents and skills that e
 Install dependencies and pre-commit hooks:
 
 ```bash
-make install-dev
+make install
 ```
 
-To install only runtime dependencies, run `make install` instead.
+This also installs the reference families [tio_spark](https://github.com/fdmorison/tio_spark), with PySpark 3.5, and [tio_duckdb](https://github.com/fdmorison/tio_duckdb), which the [example jobs](examples.md) run on. The [tia_databricks](https://github.com/fdmorison/tia_databricks) family comes along too, without [Databricks Connect](https://docs.databricks.com/aws/en/dev-tools/databricks-connect/).
 
 ## Testing
 
@@ -58,6 +58,8 @@ Run the full suite with:
 ```bash
 make test
 ```
+
+The suite runs with core dependencies only and removes every family that `make install` adds, so run `make install` again before running the [example jobs](examples.md).
 
 Tests are split across two trees:
 
@@ -78,7 +80,7 @@ Verify style without modifying files:
 make check
 ```
 
-A pre-commit hook is installed by `make install-dev` and runs on every commit.
+A pre-commit hook is installed by `make install` and runs on every commit.
 
 ## Releases
 

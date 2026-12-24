@@ -1,0 +1,17 @@
+name: loverscomplaint
+physicalType: table
+physicalName: loverscomplaint
+description: Word counts of A Lover's Complaint.
+properties:
+- name: word
+  logicalType: string
+  physicalType: string
+  description: A word found in the text, in lower case
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: count
+  logicalType: integer
+  physicalType: bigint
+  description: Number of times the word appears in the text
+  required: true

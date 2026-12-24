@@ -1,5 +1,142 @@
 # Changelog
 
+## [6.1.0](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.2...tiozin-v6.1.0) (2026-12-14)
+
+
+### Features
+
+* **core-api:** Add element type and dimensions to schema vectors ([#420](https://github.com/fdmorison/tiozin/issues/420)) ([8edda87](https://github.com/fdmorison/tiozin/commit/8edda8750e72a7e6f6ab541ea596be28cfbca668))
+* **core-api:** Add rename_property to rename schema properties safely ([#425](https://github.com/fdmorison/tiozin/issues/425)) ([acf8a8d](https://github.com/fdmorison/tiozin/commit/acf8a8defd66e5f3cd970a9622cecbdc6a15a10d))
+* **core-api:** Add Schema builders for 128-bit, unsigned integer and vector types ([#419](https://github.com/fdmorison/tiozin/issues/419)) ([348cbe0](https://github.com/fdmorison/tiozin/commit/348cbe01967516fd1552db089c6d663b33e310ab))
+* **core-api:** Add schema summary ([#429](https://github.com/fdmorison/tiozin/issues/429)) ([4d1194d](https://github.com/fdmorison/tiozin/commit/4d1194d865bd9b2458c6a4cfe162c615c9f56e63))
+* **core-api:** Add type option parameters to Schema builders ([#421](https://github.com/fdmorison/tiozin/issues/421)) ([d709c95](https://github.com/fdmorison/tiozin/commit/d709c9557d181bcb8003af9a77a28dc556bcb506))
+* **core-api:** Composite pattern to search and handle properties ([#433](https://github.com/fdmorison/tiozin/issues/433)) ([3552c09](https://github.com/fdmorison/tiozin/commit/3552c098874f5d02ec25fb34c16d853ce5496c5c))
+* **core-api:** Create arrays from [] and [N] in property paths ([#431](https://github.com/fdmorison/tiozin/issues/431)) ([fc294ae](https://github.com/fdmorison/tiozin/commit/fc294ae9a8f5fed2b3b35aee77626c8b73cdbeb3))
+* **core-api:** Create missing parents of nested schema properties ([#430](https://github.com/fdmorison/tiozin/issues/430)) ([ffa3412](https://github.com/fdmorison/tiozin/commit/ffa3412125ec15ae61611a475bb0b5c81a73bd89))
+* **core-api:** Evolve step schemas with the data ([#453](https://github.com/fdmorison/tiozin/issues/453)) ([925796e](https://github.com/fdmorison/tiozin/commit/925796e2d69d0f84cfc012285edc2a8ea99f73a3))
+* **core-api:** Export the schema property model as SchemaProperty ([#424](https://github.com/fdmorison/tiozin/issues/424)) ([bd90f61](https://github.com/fdmorison/tiozin/commit/bd90f61a08c3eacfcb2f5ad160c07458aa097c91))
+* **core-api:** Find and classify schema fields that hold personal data ([#446](https://github.com/fdmorison/tiozin/issues/446)) ([1ffc4d5](https://github.com/fdmorison/tiozin/commit/1ffc4d566f34b49ebcf3b0fb11b3076fe8de0fe8))
+* **core-api:** Find schema fields by glob pattern ([#435](https://github.com/fdmorison/tiozin/issues/435)) ([68de55b](https://github.com/fdmorison/tiozin/commit/68de55b4f2002d1d72d634c1503087cb640e6fe9))
+* **core-api:** Find schema properties by their ODCS role ([#427](https://github.com/fdmorison/tiozin/issues/427)) ([de86d13](https://github.com/fdmorison/tiozin/commit/de86d136f2ebf8f3d04a39bf3ec4fff8db16d98e))
+* **core-api:** Find undocumented schema fields ([#432](https://github.com/fdmorison/tiozin/issues/432)) ([4a543ad](https://github.com/fdmorison/tiozin/commit/4a543ad5bbd99db39305adc107593a66c5f76cfc))
+* **core-api:** Keep the observed property order in schema evolution ([#449](https://github.com/fdmorison/tiozin/issues/449)) ([fe8a7ee](https://github.com/fdmorison/tiozin/commit/fe8a7eed145c32bb58f0af0a568f133a75c793b4))
+* **core-api:** Keep the observed property order in Schema.evolve ([#451](https://github.com/fdmorison/tiozin/issues/451)) ([9a10e6d](https://github.com/fdmorison/tiozin/commit/9a10e6d0b52c780e1241e05e5b8ed549b498062a))
+* **core-api:** Make numeric promotion opt-in in schema evolution ([#444](https://github.com/fdmorison/tiozin/issues/444)) ([f371f11](https://github.com/fdmorison/tiozin/commit/f371f11c416fd8e0d241b632a48d75b67dd1439b))
+* **core-api:** Name registered schemas after the step model ([#452](https://github.com/fdmorison/tiozin/issues/452)) ([ce613c2](https://github.com/fdmorison/tiozin/commit/ce613c28c2bdf4e5140b02b5256368d395d0b9ad))
+* **core-api:** Print a single schema property as colored YAML ([#428](https://github.com/fdmorison/tiozin/issues/428)) ([9b05413](https://github.com/fdmorison/tiozin/commit/9b05413a8eba82cc3b27376be071f9755fcce4f4))
+* **core-api:** Promote integer formats in schema evolution ([#442](https://github.com/fdmorison/tiozin/issues/442)) ([227aacb](https://github.com/fdmorison/tiozin/commit/227aacb5413964fba586cf6909c6a0812efc6c1c))
+* **core-api:** Promote numbers and decimals in schema evolution ([#443](https://github.com/fdmorison/tiozin/issues/443)) ([0d440d4](https://github.com/fdmorison/tiozin/commit/0d440d4f3c1d181ab5727ddc0d0fc316c9a30bd4))
+* **core-api:** Recognize more personal data field names ([#447](https://github.com/fdmorison/tiozin/issues/447)) ([023c15a](https://github.com/fdmorison/tiozin/commit/023c15af650df27c89a8a4b99b33b680d23344ed))
+* **core:** Add schema enums and deprecate the schema conventions module ([#416](https://github.com/fdmorison/tiozin/issues/416)) ([b5eec2d](https://github.com/fdmorison/tiozin/commit/b5eec2d8781e06ce3c954a60cf09ce7dd10e88f0))
+* **core:** Add to_type to set the type of a schema property ([#418](https://github.com/fdmorison/tiozin/issues/418)) ([e37a4f3](https://github.com/fdmorison/tiozin/commit/e37a4f317ba284ace5f5869c6189324e7b2fcdfd))
+
+
+### Bug Fixes
+
+* **core-api:** Default a missing map key or value to string ([#437](https://github.com/fdmorison/tiozin/issues/437)) ([004238e](https://github.com/fdmorison/tiozin/commit/004238e283f8acec670a54082469427ccf27c23a))
+* **core-api:** Default missing array items to string ([#438](https://github.com/fdmorison/tiozin/issues/438)) ([12063e3](https://github.com/fdmorison/tiozin/commit/12063e394be28df6876c98f9d7b12848e7d63f43))
+* **core-api:** Default schema integers to i32 and numbers to f32 ([#423](https://github.com/fdmorison/tiozin/issues/423)) ([9b22006](https://github.com/fdmorison/tiozin/commit/9b22006eca2b7b9268101bd9d833b00c69605423))
+* **core-api:** Keep primary keys required when marking fields optional ([#436](https://github.com/fdmorison/tiozin/issues/436)) ([a3105a7](https://github.com/fdmorison/tiozin/commit/a3105a7946a6199d07aeb7eb1c0856d0015e8173))
+* **core-api:** Make schema property names case-sensitive ([#426](https://github.com/fdmorison/tiozin/issues/426)) ([07e62cf](https://github.com/fdmorison/tiozin/commit/07e62cf153f527464664d5fde89a96e8266c4e08))
+* **core-api:** Render enums as quoted values ([#439](https://github.com/fdmorison/tiozin/issues/439)) ([b0290c8](https://github.com/fdmorison/tiozin/commit/b0290c877cdb1bcb6912a258616ccd9b5b122711))
+* **core-api:** Return a LogicalType from a property's effective type ([#440](https://github.com/fdmorison/tiozin/issues/440)) ([3a944b3](https://github.com/fdmorison/tiozin/commit/3a944b3c12e3ee083f1258a6484e807a4bd6fd60))
+
+
+### Documentation
+
+* **core:** Split the schema guide into focused pages ([#434](https://github.com/fdmorison/tiozin/issues/434)) ([c2f0e37](https://github.com/fdmorison/tiozin/commit/c2f0e375686d1ea393d13f902427d84b77d1196c))
+
+## [6.0.2](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.1...tiozin-v6.0.2) (2026-11-22)
+
+
+### Bug Fixes
+
+* **core:** Let the project .env win over shell variables ([#413](https://github.com/fdmorison/tiozin/issues/413)) ([67fb1ce](https://github.com/fdmorison/tiozin/commit/67fb1ce25e029c1d1e4d2ca5d6810b38d79974e3))
+
+## [6.0.1](https://github.com/fdmorison/tiozin/compare/tiozin-v6.0.0...tiozin-v6.0.1) (2026-11-22)
+
+
+### Bug Fixes
+
+* **core-cli:** Run the CLI on typer releases without click ([#410](https://github.com/fdmorison/tiozin/issues/410)) ([162cd7d](https://github.com/fdmorison/tiozin/commit/162cd7d868127a20e5b5ddae151cbb019d181b87))
+
+## [6.0.0](https://github.com/fdmorison/tiozin/compare/tiozin-v5.0.0...tiozin-v6.0.0) (2026-11-22)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** Remove the tio_spark and tio_duckdb extras ([#403](https://github.com/fdmorison/tiozin/issues/403))
+* **core:** Rewrite Schema on ODCS v3.2.0 without datacontract-cli ([#401](https://github.com/fdmorison/tiozin/issues/401))
+
+### Features
+
+* **core-api:** Add type shortcuts to the Schema builder ([#405](https://github.com/fdmorison/tiozin/issues/405)) ([1b8353a](https://github.com/fdmorison/tiozin/commit/1b8353a5a83bfce66e7e1127dd79aaa26a86c9a2))
+* **core-api:** Choose the Spark type of Schema times ([#407](https://github.com/fdmorison/tiozin/issues/407)) ([3bdfb6b](https://github.com/fdmorison/tiozin/commit/3bdfb6b41afd413c755195ac95d410dad692cdf2))
+* **core-api:** Write Schema times to any Spark version and unit ([#404](https://github.com/fdmorison/tiozin/issues/404)) ([3faaab4](https://github.com/fdmorison/tiozin/commit/3faaab43ebb5a7573428674e3d5a8b2c270b4b43))
+* **core:** Rewrite Schema on ODCS v3.2.0 without datacontract-cli ([#401](https://github.com/fdmorison/tiozin/issues/401)) ([49cae06](https://github.com/fdmorison/tiozin/commit/49cae06190cc3fce06a5e0127d8cd09a2ef383e9))
+
+
+### Bug Fixes
+
+* **core-api:** Pass the schema version to schema registries ([#406](https://github.com/fdmorison/tiozin/issues/406)) ([231bebb](https://github.com/fdmorison/tiozin/commit/231bebbab3228dceebaf0b07131f882770bbcc72))
+* **core-cli:** Hide library warnings during shell completion ([#409](https://github.com/fdmorison/tiozin/issues/409)) ([f0b6e92](https://github.com/fdmorison/tiozin/commit/f0b6e929d2f195c88a4a21dabf98434521ee4d40))
+* **core:** Remove the tio_spark and tio_duckdb extras ([#403](https://github.com/fdmorison/tiozin/issues/403)) ([8ed089c](https://github.com/fdmorison/tiozin/commit/8ed089cdf4270a7dcb18296096ff861528fe0500))
+
+## [5.0.0](https://github.com/fdmorison/tiozin/compare/tiozin-v4.1.2...tiozin-v5.0.0) (2026-11-20)
+
+
+### ⚠ BREAKING CHANGES
+
+* **core:** Move Spark and DuckDB families to standalone packages ([#391](https://github.com/fdmorison/tiozin/issues/391))
+
+### Code Refactoring
+
+* **core:** Move Spark and DuckDB families to standalone packages ([#391](https://github.com/fdmorison/tiozin/issues/391)) ([4d802d0](https://github.com/fdmorison/tiozin/commit/4d802d0696d7d7b40658c39e2d424e253f3cb1a1))
+
+## [4.1.2](https://github.com/fdmorison/tiozin/compare/tiozin-v4.1.1...tiozin-v4.1.2) (2026-11-20)
+
+
+### Bug Fixes
+
+* **core:** Bump dependencies to resolve Dependabot security alerts ([#377](https://github.com/fdmorison/tiozin/issues/377)) ([917be88](https://github.com/fdmorison/tiozin/commit/917be8869ea3a0a0ea10cbc65f890b9aa9e281c5))
+
+## [4.1.1](https://github.com/fdmorison/tiozin/compare/tiozin-v4.1.0...tiozin-v4.1.1) (2026-11-16)
+
+
+### Bug Fixes
+
+* **core-compose:** Keep runtime default kind out of plugin options ([#375](https://github.com/fdmorison/tiozin/issues/375)) ([9099484](https://github.com/fdmorison/tiozin/commit/90994842c2feef40e66218c350d40d611975d4a9))
+
+## [4.1.0](https://github.com/fdmorison/tiozin/compare/tiozin-v4.0.0...tiozin-v4.1.0) (2026-11-15)
+
+
+### Features
+
+* **core:** Add catalog table lineage and OpenLineage SQL parser ([#349](https://github.com/fdmorison/tiozin/issues/349)) ([7889dc0](https://github.com/fdmorison/tiozin/commit/7889dc02577ab2b10dcca73f355d66446ff67e44))
+* **tio_spark:** Add listing of nested Spark schema fields and types ([#361](https://github.com/fdmorison/tiozin/issues/361)) ([03b8faf](https://github.com/fdmorison/tiozin/commit/03b8faf9a6669f4ebde98f7e80f3eff529c14e86))
+* **tio_spark:** Add merge_exclude_fields to SparkTableOutput ([#358](https://github.com/fdmorison/tiozin/issues/358)) ([16601a1](https://github.com/fdmorison/tiozin/commit/16601a12ee7c56d2364e334f2263c6ba02868a52))
+* **tio_spark:** Add partition expressions to SparkTableOutput ([#362](https://github.com/fdmorison/tiozin/issues/362)) ([5301678](https://github.com/fdmorison/tiozin/commit/530167898041aa9dc34dea822f03ca4576ba9871))
+* **tio_spark:** Add schema evolution to SparkTableOutput ([#355](https://github.com/fdmorison/tiozin/issues/355)) ([52834d5](https://github.com/fdmorison/tiozin/commit/52834d56d6a6e690d65692bdbec1d96e04c5bd83))
+* **tio_spark:** Add SparkDeduplicateTransform ([#366](https://github.com/fdmorison/tiozin/issues/366)) ([7623ffc](https://github.com/fdmorison/tiozin/commit/7623ffc88526129bb065f125375884107d531d95))
+* **tio_spark:** Add SparkTableInput for catalog table reads ([#351](https://github.com/fdmorison/tiozin/issues/351)) ([849ff9a](https://github.com/fdmorison/tiozin/commit/849ff9a26083c18f8d6a73d6885fb03908ec74db))
+* **tio_spark:** Add SparkTableOutput for catalog table writes ([#350](https://github.com/fdmorison/tiozin/issues/350)) ([5fbeaeb](https://github.com/fdmorison/tiozin/commit/5fbeaeb1793855914346af2847cde49d3fa57b59))
+* **tio_spark:** Add tio_spark_base extra without PySpark ([#373](https://github.com/fdmorison/tiozin/issues/373)) ([5d01056](https://github.com/fdmorison/tiozin/commit/5d0105698b2d78d8234a7084a6a92c91d66c8076))
+* **tio_spark:** Add TioSparkTableWriter for lazy table writes ([#348](https://github.com/fdmorison/tiozin/issues/348)) ([981122f](https://github.com/fdmorison/tiozin/commit/981122fef6830e87ea34d382754938bab5a3e6f2))
+* **tio_spark:** Add write metrics to SparkTableOutput ([#365](https://github.com/fdmorison/tiozin/issues/365)) ([f95e38f](https://github.com/fdmorison/tiozin/commit/f95e38f786c4674c0501edacf14851a31a8c1560))
+
+
+### Bug Fixes
+
+* **core-compose:** Discover families registered as top-level packages ([#372](https://github.com/fdmorison/tiozin/issues/372)) ([a85c2a9](https://github.com/fdmorison/tiozin/commit/a85c2a983d1c615a8c8a50ac5e4f4d4070f8a720))
+* **core-compose:** Render merge_exclude_fields in lazy SparkTableOutput merges ([#364](https://github.com/fdmorison/tiozin/issues/364)) ([2f298bb](https://github.com/fdmorison/tiozin/commit/2f298bb7822fd81cc5bf2e5f928eac92202aead7))
+* **tio_kernel:** Import Tiozin without the optional kernel dependencies ([#374](https://github.com/fdmorison/tiozin/issues/374)) ([556c37b](https://github.com/fdmorison/tiozin/commit/556c37b5092ecaf84b88b3eafb28c907887ccc88))
+* **tio_spark:** Fix SparkIcebergRunner failing on startup ([#353](https://github.com/fdmorison/tiozin/issues/353)) ([fbc3630](https://github.com/fdmorison/tiozin/commit/fbc3630f23acec6371ccd5cd367341b2e61f75c1))
+* **tio_spark:** Fix TioSparkTableWriter overwrite on existing Delta tables ([#352](https://github.com/fdmorison/tiozin/issues/352)) ([9d0a5ec](https://github.com/fdmorison/tiozin/commit/9d0a5ec7c5bc7c2cd79ce5d0a955b9d1e7e07a3f))
+* **tio_spark:** Quote merge keys in SparkTableOutput ([#359](https://github.com/fdmorison/tiozin/issues/359)) ([9764f00](https://github.com/fdmorison/tiozin/commit/9764f00ed7c51081c7457b01c0e13bb1779a9134))
+* **tio_spark:** Restrict SparkTableOutput to Iceberg and Delta formats ([#370](https://github.com/fdmorison/tiozin/issues/370)) ([c1f646f](https://github.com/fdmorison/tiozin/commit/c1f646f497e2d7c973d0df16ffd8656021d4815d))
+* **tio_spark:** Support Spark Connect DataFrames in SparkRunner and Spark steps ([#347](https://github.com/fdmorison/tiozin/issues/347)) ([cc6d1cb](https://github.com/fdmorison/tiozin/commit/cc6d1cbd23db5addb3de99170d8e933e78526370))
+* **tio_spark:** Support Spark Connect sessions in SparkRunner ([#344](https://github.com/fdmorison/tiozin/issues/344)) ([fe3e166](https://github.com/fdmorison/tiozin/commit/fe3e166fe31b3cedd6c7d86b4186f4531f7c4be8))
+
 ## [4.0.0](https://github.com/fdmorison/tiozin/compare/tiozin-v3.3.1...tiozin-v4.0.0) (2026-08-01)
 
 

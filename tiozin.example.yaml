@@ -27,10 +27,10 @@ registries:
     failfast: false
     subject_template: "{{org}}.{{region}}.{{domain}}.{{subdomain}}.{{layer}}.{{product}}.{{model}}"
     default_version: latest
+    show_schema: true
 
   lineage:
     kind: NoOpLineageRegistry
-    name: LineageRegistry
     description: Lineage registry for tracking data pipeline provenance
     location: http://localhost:5000
     timeout: 5
@@ -62,15 +62,21 @@ runtime_defaults:
 
   - kind: SparkRunner
     streaming: false
-    log_level: "{{ ENV.LOG_LEVEL }}"
+    log_level: "{{ ENV.LOG_LEVEL | default('WARN') }}"
 
   - kind: SparkFileInput
     format: parquet
     schema_subject: auto
 
+  - kind: SparkTableInput
+    schema_subject: auto
+
   - kind: SparkFileOutput
     format: parquet
     mode: append
+    schema_subject: auto
+
+  - kind: SparkTableOutput
     schema_subject: auto
 
   - kind: SparkWordCountTransform

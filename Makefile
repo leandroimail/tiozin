@@ -8,11 +8,7 @@ hooks:
 	@uv run pre-commit install
 
 install:
-	@uv sync
-	@uv pip install -e .
-
-install-dev:
-	@uv sync --all-groups
+	@uv sync --group families
 	@uv pip install -e .
 	@uv run pre-commit install
 	@rm -rf *.egg-info
@@ -26,7 +22,7 @@ check:
 	@uv run ruff format --check
 
 test: clean
-	@uv run pytest -vvv .
+	@uv run --exact pytest -vvv .
 
 build:
 	@uv build

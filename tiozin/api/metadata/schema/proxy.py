@@ -5,6 +5,7 @@ from typing import TYPE_CHECKING
 import wrapt
 
 from tiozin.exceptions import RequiredArgumentError
+from tiozin.utils import default
 
 from .exceptions import SchemaNotFoundError
 from .model import Schema
@@ -38,7 +39,7 @@ class SchemaRegistryProxy(wrapt.ObjectProxy):
         registry.info(f"🔍 `{registry.context.name}` requested schema `{subject}`")
 
         try:
-            schema = registry.get(subject)
+            schema = registry.get(subject, version)
             if not schema:
                 raise SchemaNotFoundError(subject)
         except SchemaNotFoundError:
@@ -48,13 +49,21 @@ class SchemaRegistryProxy(wrapt.ObjectProxy):
             return None
 
         if registry.show_schema:
-            registry.info(f"Showing schema `{subject}`:\n{schema.to_yaml()}")
+            schema_name = default(schema.name, subject)
+            registry.info(
+                f"📄 `{registry.context.name}` received schema `{schema_name}` "
+                f"with {len(schema.find_all_fields())} properties"
+            )
+            schema.show()
 
         return schema
 
     def register(self, subject: str, schema: Schema) -> None:
         registry: SchemaRegistry = self.__wrapped__
         subject = self._resolve_subject(subject)
+
+        schema.name = default(schema.name, registry.context.model)
+
         registry.info(f"📝 `{registry.context.name}` registering schema `{subject}`")
         registry.register(subject, schema)
 

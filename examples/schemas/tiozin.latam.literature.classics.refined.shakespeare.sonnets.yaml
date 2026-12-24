@@ -1,0 +1,17 @@
+name: sonnets
+physicalType: table
+physicalName: sonnets
+description: Word counts of the Sonnets.
+properties:
+- name: word
+  logicalType: string
+  physicalType: string
+  description: A word found in the text, in lower case
+  required: true
+  primaryKey: true
+  primaryKeyPosition: 1
+- name: count
+  logicalType: integer
+  physicalType: bigint
+  description: Number of times the word appears in the text
+  required: true

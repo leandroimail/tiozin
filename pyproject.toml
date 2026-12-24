@@ -1,6 +1,6 @@
 [project]
 name = "tiozin"
-version = "4.0.0"
+version = "6.1.0"
 description = "Tiozin, your friendly ETL framework"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -22,7 +22,7 @@ classifiers = [
 dependencies = [
   # Structural — framework won't work without these
   "pydantic ~=2.12",
-  "pydantic-settings ~=2.13.1",
+  "pydantic-settings ~=2.14.2",
   "environs ~=14.3",
   "single-source ~=0.4",
   "structlog ~=25.5",
@@ -30,7 +30,7 @@ dependencies = [
   "ruamel-yaml ~=0.18",
   "pendulum ~=3.1.0",
   "wrapt ~=2.0.1",
-  "fsspec[s3,gcs,adl,sftp] ~=2026.2.0",
+  "fsspec[s3,gcs,adl,sftp] ~=2026.6.0",
   "openlineage-python ~=1.45.0",
   # Utilities — small helpers with focused roles
   "typer ~=0.20",
@@ -39,8 +39,7 @@ dependencies = [
   "inflection ~=0.5.1",
   "python-rapidjson ~=1.23",
   "python-benedict ~=0.38.0",
-  # Temporary — to be removed once schema converters are rewritten
-  "datacontract-cli ~=0.11.7",
+  "openlineage-sql ~=1.45.0",
 ]
 
 [project.optional-dependencies]
@@ -48,15 +47,6 @@ tio_kernel = [
   "pyiceberg[pyarrow,sql-sqlite] >=0.7.0,<1.0.0",
   "boto3 ~=1.38",
   "google-cloud-secret-manager ~=2.23",
-]
-tio_spark = [
-  "pyspark >=3.5.0,<4.0.0",
-  # NOTE: Temporary dependencies (to be removed)
-  # Required due to unnecessary runtime imports in datacontract-cli schema converters
-  "databricks-sdk ~=0.102.0",
-]
-tio_duckdb = [
-  "duckdb>=1.4.4,<2.0.0",
 ]
 aws = [
   "boto3 ~=1.38",
@@ -71,16 +61,19 @@ dev = [
   { include-group = "test" },
 ]
 test = [
-  "pytest ==8.4.2",
+  "pytest ==9.0.3",
   "pytest-cov ==7.0.0",
   "freezegun ==1.5.5",
-  "testcontainers ==4.13.2",
-  "psycopg2-binary ==2.9.11",
   "assertpy ==1.1",
-  "pandas ==2.3.3",
-  "pyarrow ==23.0.0",
-  "numpy ==1.26.4",
-  "tiozin[tio_spark,tio_duckdb,tio_kernel]",
+  "jsonschema ==4.26.0",
+  "pyarrow ==23.0.1",
+  "pyspark ==3.5.9",
+  "tiozin[tio_kernel]",
+]
+families = [
+  "tio_spark[pyspark35]",
+  "tio_duckdb",
+  "tia_databricks",
 ]
 lint = [
   "ruff ==0.14.10",
@@ -93,8 +86,6 @@ tiozin = "tiozin.cli:main"
 
 [project.entry-points."tiozin.family"]
 tio_kernel = "tiozin.family.tio_kernel"
-tio_spark = "tiozin.family.tio_spark"
-tio_duckdb = "tiozin.family.tio_duckdb"
 
 [project.urls]
 Homepage = "https://github.com/fdmorison/tiozin"
@@ -103,7 +94,9 @@ Issues = "https://github.com/fdmorison/tiozin/issues"
 
 [tool.uv]
 required-version = ">=0.8.1"
-
+constraint-dependencies = [
+  "filelock >=4.3.0",
+]
 
 [[tool.uv.index]]
 name = "pypi"
